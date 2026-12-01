@@ -632,17 +632,23 @@
   let shopCatalogCache = null;
 
   const DEFAULT_SHOP_CATALOG = [
-    { id: "char_naruto", name: "Blaze Shinobi", subtitle: "Uzumaki Ninja Spirit", category: "character", rarity: "RARE", price: 15, icon: "🦊", kanji: "忍", accent: "#ff8c00", description: "Never goes back on his word. Fuel your 751-day ninja way with relentless grit.", repeatable: false },
-    { id: "char_tanjiro", name: "Sun Breathing Slayer", subtitle: "Hinokami Kagura", category: "character", rarity: "RARE", price: 20, icon: "🌊", kanji: "日", accent: "#ef4444", description: "Total concentration breathing through every tough workout and study session.", repeatable: false },
-    { id: "char_zoro", name: "Three-Blade Ronin", subtitle: "Santoryu Swordsman", category: "character", rarity: "RARE", price: 25, icon: "⚔️", kanji: "剣", accent: "#22c55e", description: "Nothing happened. Carries the heaviest discipline when nobody else is watching.", repeatable: false },
-    { id: "char_goku", name: "Saiyan Ascendant", subtitle: "Ultra Instinct Mode", category: "character", rarity: "EPIC", price: 30, icon: "⚡", kanji: "超", accent: "#eab308", description: "Breaks past every limit wall and awakens a blinding golden aura.", repeatable: false },
-    { id: "char_levi", name: "Survey Captain", subtitle: "Humanity's Strongest", category: "character", rarity: "EPIC", price: 35, icon: "🦅", kanji: "翼", accent: "#14b8a6", description: "Cold precision, zero excuses, unmatched daily execution.", repeatable: false },
-    { id: "char_gojo", name: "Infinity Sorcerer", subtitle: "Six Eyes · Limitless", category: "character", rarity: "EPIC", price: 45, icon: "🔮", kanji: "∞", accent: "#38bdf8", description: "Domain Expansion: Infinite Focus. Distractions cannot touch you.", repeatable: false },
-    { id: "char_jinwoo", name: "Shadow Monarch", subtitle: "Sung Jin-Woo · Arise", category: "character", rarity: "LEGENDARY", price: 65, icon: "👤", kanji: "影", accent: "#a855f7", description: "The System chose you. Level up solo until your shadow army rules the leaderboard.", repeatable: false },
-    { id: "char_sukuna", name: "King of Curses", subtitle: "Malevolent Shrine", category: "character", rarity: "MYTHIC", price: 85, icon: "👹", kanji: "呪", accent: "#f43f5e", description: "Supreme mythic presence reserved for grinders who dominate every single arena.", repeatable: false },
+    { id: "char_naruto", name: "Naruto Uzumaki", subtitle: "Naruto Shippuden · Sage Mode", category: "character", rarity: "RARE", price: 15, icon: "🦊", kanji: "忍", accent: "#ff8c00", description: "Never goes back on his word. Fuel your 751-day ninja way with relentless grit.", repeatable: false },
+    { id: "char_itachi", name: "Itachi Uchiha", subtitle: "Naruto Shippuden · Mangekyo Sharingan", category: "character", rarity: "EPIC", price: 45, icon: "🦅", kanji: "写", accent: "#ef4444", description: "Silent sacrifice, supreme composure, and crystal-clear vision under pressure.", repeatable: false },
+    { id: "char_tanjiro", name: "Tanjiro Kamado", subtitle: "Demon Slayer · Hinokami Kagura", category: "character", rarity: "RARE", price: 20, icon: "🌊", kanji: "日", accent: "#f97316", description: "Total concentration breathing through every tough workout and study session.", repeatable: false },
+    { id: "char_rengoku", name: "Kyojuro Rengoku", subtitle: "Demon Slayer · Flame Hashira", category: "character", rarity: "EPIC", price: 35, icon: "🔥", kanji: "炎", accent: "#fb7185", description: "Set your heart ablaze! Zero excuses until every daily task is conquered.", repeatable: false },
+    { id: "char_zoro", name: "Roronoa Zoro", subtitle: "One Piece · King of Hell", category: "character", rarity: "RARE", price: 25, icon: "⚔️", kanji: "剣", accent: "#22c55e", description: "Nothing happened. Carries the heaviest discipline when nobody else is watching.", repeatable: false },
+    { id: "char_luffy", name: "Monkey D. Luffy", subtitle: "One Piece · Gear 5 Sun God", category: "character", rarity: "LEGENDARY", price: 60, icon: "👒", kanji: "王", accent: "#f8fafc", description: "Fearless conqueror energy chasing the #1 Pirate King spot on the leaderboard.", repeatable: false },
+    { id: "char_vegeta", name: "Vegeta", subtitle: "Dragon Ball Super · Ultra Ego", category: "character", rarity: "EPIC", price: 40, icon: "👑", kanji: "誇", accent: "#a855f7", description: "Saiyan Prince pride: trains harder every single day to surpass everyone above.", repeatable: false },
+    { id: "char_goku", name: "Son Goku", subtitle: "Dragon Ball Super · Ultra Instinct", category: "character", rarity: "LEGENDARY", price: 50, icon: "⚡", kanji: "超", accent: "#eab308", description: "Breaks past every limit wall and awakens a blinding silver-gold aura.", repeatable: false },
+    { id: "char_levi", name: "Levi Ackerman", subtitle: "Attack on Titan · Survey Captain", category: "character", rarity: "EPIC", price: 35, icon: "🗡️", kanji: "翼", accent: "#14b8a6", description: "Humanity's strongest soldier: cold precision, zero excuses, unmatched execution.", repeatable: false },
+    { id: "char_eren", name: "Eren Yeager", subtitle: "Attack on Titan · Founding Titan", category: "character", rarity: "EPIC", price: 45, icon: "⚡", kanji: "進", accent: "#10b981", description: "Keep moving forward until all obstacles and procrastination are destroyed.", repeatable: false },
+    { id: "char_gojo", name: "Satoru Gojo", subtitle: "Jujutsu Kaisen · Limitless Six Eyes", category: "character", rarity: "LEGENDARY", price: 55, icon: "🔮", kanji: "∞", accent: "#38bdf8", description: "Domain Expansion: Infinite Void. Throughout heaven and earth, you alone are locked in.", repeatable: false },
+    { id: "char_sukuna", name: "Ryomen Sukuna", subtitle: "Jujutsu Kaisen · King of Curses", category: "character", rarity: "MYTHIC", price: 85, icon: "👹", kanji: "呪", accent: "#f43f5e", description: "Malevolent Shrine mythic presence reserved for grinders who dominate every arena.", repeatable: false },
+    { id: "char_jinwoo", name: "Sung Jin-Woo", subtitle: "Solo Leveling · Shadow Monarch", category: "character", rarity: "LEGENDARY", price: 70, icon: "👤", kanji: "影", accent: "#c084fc", description: "The System chose you. Arise and command an unstoppable streak across all 751 days.", repeatable: false },
+    { id: "char_ichigo", name: "Ichigo Kurosaki", subtitle: "Bleach · True Bankai", category: "character", rarity: "EPIC", price: 50, icon: "🌙", kanji: "斬", accent: "#fb923c", description: "Unleashes Getsuga Tenshou focus to slice right through daily resistance.", repeatable: false },
 
     { id: "title_forged", name: "Forge Your Own Custom Title", subtitle: "1-of-1 Personalized Title", category: "title", rarity: "LEGENDARY", price: 35, icon: "✍️", accent: "#f59e0b", description: "Write your own custom title (up to 28 characters) and equip it on your profile & leaderboard!", repeatable: true, customizable: true },
-    { id: "title_lonewolf", name: "Silent Alpha", subtitle: "Custom Profile Title", category: "title", rarity: "COMMON", price: 12, icon: "🐺", accent: "#94a3b8", description: "Equippable title: Silent Alpha. Work in silence, let your vault speak.", repeatable: false },
+    { id: "title_lonewolf", name: "Silent Alpha", subtitle: "Custom Profile Title", category: "title", rarity: "COMMON", price: 12, icon: "🐺", accent: "#94a3b8", description: "Equippable title: Silent Alpha. Work in silence, let your inventory speak.", repeatable: false },
     { id: "title_hashira", name: "Hashira of Focus", subtitle: "Custom Profile Title", category: "title", rarity: "RARE", price: 18, icon: "🔥", accent: "#fb7185", description: "Equippable title: Hashira of Focus. Peak pillar-grade daily discipline.", repeatable: false },
     { id: "title_hokage", name: "Grind Hokage", subtitle: "Custom Profile Title", category: "title", rarity: "RARE", price: 20, icon: "🍃", accent: "#f97316", description: "Equippable title: Grind Hokage. Leader of the Hidden Consistency Village.", repeatable: false },
     { id: "title_monarch", name: "Shadow Monarch", subtitle: "Custom Profile Title", category: "title", rarity: "EPIC", price: 25, icon: "👑", accent: "#c084fc", description: "Equippable title: Shadow Monarch. Arise above every missed habit.", repeatable: false },
@@ -666,14 +672,20 @@
 
   function renderAnimeArtworkSvg(itemId, size = 64) {
     const configs = {
-      char_naruto: { bg1: "#ff7b00", bg2: "#451a03", hair: "#facc15", eye: "#38bdf8", mark: "⚡", kanji: "忍", accent: "#fb923c" },
-      char_tanjiro: { bg1: "#dc2626", bg2: "#064e3b", hair: "#450a0a", eye: "#f87171", mark: "🔥", kanji: "日", accent: "#34d399" },
-      char_zoro: { bg1: "#16a34a", bg2: "#052e16", hair: "#4ade80", eye: "#fde047", mark: "⚔️", kanji: "剣", accent: "#22c55e" },
-      char_goku: { bg1: "#eab308", bg2: "#1e1b4b", hair: "#fef08a", eye: "#e2e8f0", mark: "⚡", kanji: "超", accent: "#facc15" },
-      char_levi: { bg1: "#0d9488", bg2: "#0f172a", hair: "#1e293b", eye: "#5eead4", mark: "🦅", kanji: "翼", accent: "#2dd4bf" },
-      char_gojo: { bg1: "#0284c7", bg2: "#1e1b4b", hair: "#f8fafc", eye: "#38bdf8", mark: "∞", kanji: "∞", accent: "#7dd3fc" },
-      char_jinwoo: { bg1: "#7e22ce", bg2: "#090514", hair: "#1e1b4b", eye: "#a855f7", mark: "👤", kanji: "影", accent: "#c084fc" },
-      char_sukuna: { bg1: "#be123c", bg2: "#18040a", hair: "#fda4af", eye: "#ef4444", mark: "👹", kanji: "呪", accent: "#fb7185" }
+      char_naruto: { bg1: "#ff7b00", bg2: "#451a03", hair: "#facc15", eye: "#38bdf8", kanji: "忍", accent: "#fb923c" },
+      char_itachi: { bg1: "#b91c1c", bg2: "#09090b", hair: "#18181b", eye: "#ef4444", kanji: "写", accent: "#f87171" },
+      char_tanjiro: { bg1: "#dc2626", bg2: "#064e3b", hair: "#450a0a", eye: "#f97316", kanji: "日", accent: "#34d399" },
+      char_rengoku: { bg1: "#ea580c", bg2: "#450a0a", hair: "#fde047", eye: "#fb923c", kanji: "炎", accent: "#facc15" },
+      char_zoro: { bg1: "#16a34a", bg2: "#052e16", hair: "#4ade80", eye: "#fde047", kanji: "剣", accent: "#22c55e" },
+      char_luffy: { bg1: "#f1f5f9", bg2: "#1e1b4b", hair: "#e2e8f0", eye: "#ef4444", kanji: "王", accent: "#facc15" },
+      char_vegeta: { bg1: "#7e22ce", bg2: "#0f172a", hair: "#c084fc", eye: "#a855f7", kanji: "誇", accent: "#d8b4fe" },
+      char_goku: { bg1: "#eab308", bg2: "#1e1b4b", hair: "#fef08a", eye: "#e2e8f0", kanji: "超", accent: "#facc15" },
+      char_levi: { bg1: "#0d9488", bg2: "#0f172a", hair: "#1e293b", eye: "#5eead4", kanji: "翼", accent: "#2dd4bf" },
+      char_eren: { bg1: "#059669", bg2: "#061612", hair: "#27272a", eye: "#34d399", kanji: "進", accent: "#10b981" },
+      char_gojo: { bg1: "#0284c7", bg2: "#1e1b4b", hair: "#f8fafc", eye: "#38bdf8", kanji: "∞", accent: "#7dd3fc" },
+      char_sukuna: { bg1: "#be123c", bg2: "#18040a", hair: "#fda4af", eye: "#ef4444", kanji: "呪", accent: "#fb7185" },
+      char_jinwoo: { bg1: "#7e22ce", bg2: "#090514", hair: "#1e1b4b", eye: "#a855f7", kanji: "影", accent: "#c084fc" },
+      char_ichigo: { bg1: "#ea580c", bg2: "#18181b", hair: "#fb923c", eye: "#facc15", kanji: "斬", accent: "#fb923c" }
     };
     const c = configs[itemId] || configs.char_jinwoo;
     const uid = `${itemId}_${Math.random().toString(36).slice(2, 6)}`;
@@ -2257,7 +2269,7 @@
 
       const ownedCardsHtml = filteredOwned.length ? filteredOwned.map((item) => {
         const catMeta = catalogList.find(c => c.id === item.itemId) || {};
-        const mergedItem = { ...catMeta, ...item };
+        const mergedItem = { ...item, ...catMeta, name: item.customText || catMeta.name || item.name };
         const isEquipped =
           (item.category === "character" && inv.equipped.character === item.itemId) ||
           (item.category === "title" && inv.equipped.title === item.uid) ||
@@ -2293,7 +2305,7 @@
               ${renderShopItemVisual(mergedItem, 68)}
             </div>
             <div class="inv-card-info">
-              <h3>${escapeHtml(item.customText || item.name)}</h3>
+              <h3>${escapeHtml(mergedItem.name)}</h3>
               <small>${escapeHtml(mergedItem.subtitle || (item.category || '').toUpperCase())}</small>
               <p class="inv-bought-meta">Purchased for ${item.pricePaid || catMeta.price || 0} 🏆</p>
             </div>
