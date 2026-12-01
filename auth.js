@@ -388,6 +388,76 @@
         }
       }
       throw new Error("You must be logged in to open the Mystery Box.");
+    },
+
+    async getShopCatalog() {
+      if (isHttp()) {
+        try {
+          const res = await fetch("/api/shop/catalog");
+          if (res.ok) return await res.json();
+        } catch {}
+      }
+      return null;
+    },
+
+    async buyShopItem(itemId, customInput = "") {
+      if (isHttp()) {
+        const token = this.getToken();
+        if (token) {
+          const res = await fetch("/api/shop/buy", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({ itemId, customInput })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Failed to buy item.");
+          return data;
+        }
+      }
+      throw new Error("You must be logged in to buy items from the Shop.");
+    },
+
+    async equipInventoryItem(uid, unequipCategory = null) {
+      if (isHttp()) {
+        const token = this.getToken();
+        if (token) {
+          const res = await fetch("/api/inventory/equip", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({ uid, unequipCategory })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Failed to equip item.");
+          return data;
+        }
+      }
+      throw new Error("You must be logged in to manage Inventory.");
+    },
+
+    async useInventoryItem(itemId) {
+      if (isHttp()) {
+        const token = this.getToken();
+        if (token) {
+          const res = await fetch("/api/inventory/use", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({ itemId })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Failed to use item.");
+          return data;
+        }
+      }
+      throw new Error("You must be logged in to use Inventory items.");
     }
   };
 })();

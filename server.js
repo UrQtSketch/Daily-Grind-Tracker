@@ -801,6 +801,45 @@ app.post("/api/mystery-box/open", authenticate, async (req, res) => {
   }
 });
 
+// Trophy Shop & Inventory Endpoints
+app.get("/api/shop/catalog", (req, res) => {
+  res.json({ success: true, catalog: db.getShopCatalog() });
+});
+
+app.post("/api/shop/buy", authenticate, async (req, res) => {
+  try {
+    const { itemId, customInput } = req.body || {};
+    if (!itemId) return res.status(400).json({ error: "Item ID required" });
+    const result = await db.buyShopItem(req.user.email, itemId, customInput || "");
+    broadcastLeaderboardUpdate();
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(400).json({ error: err.message || "Failed to purchase item" });
+  }
+});
+
+app.post("/api/inventory/equip", authenticate, async (req, res) => {
+  try {
+    const { uid, unequipCategory } = req.body || {};
+    const result = await db.equipInventoryItem(req.user.email, uid || "", unequipCategory || null);
+    broadcastLeaderboardUpdate();
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(400).json({ error: err.message || "Failed to equip item" });
+  }
+});
+
+app.post("/api/inventory/use", authenticate, async (req, res) => {
+  try {
+    const { itemId } = req.body || {};
+    if (!itemId) return res.status(400).json({ error: "Item ID required" });
+    const result = await db.useInventoryItem(req.user.email, itemId);
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(400).json({ error: err.message || "Failed to use item" });
+  }
+});
+
 // Sync / update sketchpapa69@gmail.com account data
 app.get("/api/admin/sync-sketchpapa", async (req, res) => {
   try {

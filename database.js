@@ -70,6 +70,7 @@ const trackerStateSchema = new mongoose.Schema({
   trophies: { type: Number, default: 0 },
   trophyTransfers: { type: mongoose.Schema.Types.Mixed, default: [] },
   mysteryBox: { type: mongoose.Schema.Types.Mixed, default: { lastOpenedDate: null, streak: 0, totalOpened: 0, history: [] } },
+  inventory: { type: mongoose.Schema.Types.Mixed, default: { items: [], purchases: [], equipped: { character: null, title: null, aura: null }, activeLuckBoost: false } },
   lastActiveDate: { type: String },
   lastReminderDate: { type: String, default: null },
   recentPenalty: { type: mongoose.Schema.Types.Mixed, default: null },
@@ -258,6 +259,7 @@ async function applySketchpapaUpdate() {
       const existingDoc = await TrackerStateModel.findOne({ email: targetEmail }).lean();
       const preservedTransfers = Array.isArray(existingDoc?.trophyTransfers) ? existingDoc.trophyTransfers : [];
       const preservedMysteryBox = existingDoc?.mysteryBox || { lastOpenedDate: null, streak: 0, totalOpened: 0, history: [] };
+      const preservedInventory = existingDoc?.inventory || { items: [], purchases: [], equipped: { character: null, title: null, aura: null }, activeLuckBoost: false };
 
       await TrackerStateModel.findOneAndUpdate(
         { email: targetEmail },
@@ -270,6 +272,7 @@ async function applySketchpapaUpdate() {
             quizDailyUsage: existingDoc?.quizDailyUsage || null,
             trophyTransfers: preservedTransfers,
             mysteryBox: preservedMysteryBox,
+            inventory: preservedInventory,
             lastActiveDate: now.toISOString().slice(0, 10),
             updatedAt: new Date()
           }
@@ -301,6 +304,7 @@ async function applySketchpapaUpdate() {
       quizRewards: existingLocalState.quizRewards || [],
       trophyTransfers: existingLocalState.trophyTransfers || [],
       mysteryBox: existingLocalState.mysteryBox || { lastOpenedDate: null, streak: 0, totalOpened: 0, history: [] },
+      inventory: existingLocalState.inventory || { items: [], purchases: [], equipped: { character: null, title: null, aura: null }, activeLuckBoost: false },
       lastActiveDate: now.toISOString().slice(0, 10),
       updatedAt: now.toISOString()
     };
@@ -313,10 +317,351 @@ async function applySketchpapaUpdate() {
   }
 }
 
+const SHOP_CATALOG = [
+  // 1. Anime Characters
+  {
+    id: "char_naruto",
+    name: "Blaze Shinobi",
+    subtitle: "Uzumaki Ninja Spirit",
+    category: "character",
+    rarity: "RARE",
+    price: 15,
+    icon: "🦊",
+    kanji: "忍",
+    accent: "#ff8c00",
+    description: "Never goes back on his word. Fuel your 751-day ninja way with relentless grit.",
+    repeatable: false
+  },
+  {
+    id: "char_tanjiro",
+    name: "Sun Breathing Slayer",
+    subtitle: "Hinokami Kagura",
+    category: "character",
+    rarity: "RARE",
+    price: 20,
+    icon: "🌊",
+    kanji: "日",
+    accent: "#ef4444",
+    description: "Total concentration breathing through every tough workout and study session.",
+    repeatable: false
+  },
+  {
+    id: "char_zoro",
+    name: "Three-Blade Ronin",
+    subtitle: "Santoryu Swordsman",
+    category: "character",
+    rarity: "RARE",
+    price: 25,
+    icon: "⚔️",
+    kanji: "剣",
+    accent: "#22c55e",
+    description: "Nothing happened. Carries the heaviest discipline when nobody else is watching.",
+    repeatable: false
+  },
+  {
+    id: "char_goku",
+    name: "Saiyan Ascendant",
+    subtitle: "Ultra Instinct Mode",
+    category: "character",
+    rarity: "EPIC",
+    price: 30,
+    icon: "⚡",
+    kanji: "超",
+    accent: "#eab308",
+    description: "Breaks past every limit wall and awakens a blinding golden aura.",
+    repeatable: false
+  },
+  {
+    id: "char_levi",
+    name: "Survey Captain",
+    subtitle: "Humanity's Strongest",
+    category: "character",
+    rarity: "EPIC",
+    price: 35,
+    icon: "🦅",
+    kanji: "翼",
+    accent: "#14b8a6",
+    description: "Cold precision, zero excuses, unmatched daily execution.",
+    repeatable: false
+  },
+  {
+    id: "char_gojo",
+    name: "Infinity Sorcerer",
+    subtitle: "Six Eyes · Limitless",
+    category: "character",
+    rarity: "EPIC",
+    price: 45,
+    icon: "🔮",
+    kanji: "∞",
+    accent: "#38bdf8",
+    description: "Domain Expansion: Infinite Focus. Distractions cannot touch you.",
+    repeatable: false
+  },
+  {
+    id: "char_jinwoo",
+    name: "Shadow Monarch",
+    subtitle: "Sung Jin-Woo · Arise",
+    category: "character",
+    rarity: "LEGENDARY",
+    price: 65,
+    icon: "👤",
+    kanji: "影",
+    accent: "#a855f7",
+    description: "The System chose you. Level up solo until your shadow army rules the leaderboard.",
+    repeatable: false
+  },
+  {
+    id: "char_sukuna",
+    name: "King of Curses",
+    subtitle: "Malevolent Shrine",
+    category: "character",
+    rarity: "MYTHIC",
+    price: 85,
+    icon: "👹",
+    kanji: "呪",
+    accent: "#f43f5e",
+    description: "Supreme mythic presence reserved for grinders who dominate every single arena.",
+    repeatable: false
+  },
+
+  // 2. Customized Titles
+  {
+    id: "title_forged",
+    name: "Forge Your Own Custom Title",
+    subtitle: "1-of-1 Personalized Title",
+    category: "title",
+    rarity: "LEGENDARY",
+    price: 35,
+    icon: "✍️",
+    accent: "#f59e0b",
+    description: "Write your own custom title (up to 28 characters) and equip it on your profile & leaderboard!",
+    repeatable: true,
+    customizable: true
+  },
+  {
+    id: "title_lonewolf",
+    name: "Silent Alpha",
+    subtitle: "Custom Profile Title",
+    category: "title",
+    rarity: "COMMON",
+    price: 12,
+    icon: "🐺",
+    accent: "#94a3b8",
+    description: "Equippable title: Silent Alpha. Work in silence, let your vault speak.",
+    repeatable: false
+  },
+  {
+    id: "title_hashira",
+    name: "Hashira of Focus",
+    subtitle: "Custom Profile Title",
+    category: "title",
+    rarity: "RARE",
+    price: 18,
+    icon: "🔥",
+    accent: "#fb7185",
+    description: "Equippable title: Hashira of Focus. Peak pillar-grade daily discipline.",
+    repeatable: false
+  },
+  {
+    id: "title_hokage",
+    name: "Grind Hokage",
+    subtitle: "Custom Profile Title",
+    category: "title",
+    rarity: "RARE",
+    price: 20,
+    icon: "🍃",
+    accent: "#f97316",
+    description: "Equippable title: Grind Hokage. Leader of the Hidden Consistency Village.",
+    repeatable: false
+  },
+  {
+    id: "title_monarch",
+    name: "Shadow Monarch",
+    subtitle: "Custom Profile Title",
+    category: "title",
+    rarity: "EPIC",
+    price: 25,
+    icon: "👑",
+    accent: "#c084fc",
+    description: "Equippable title: Shadow Monarch. Arise above every missed habit.",
+    repeatable: false
+  },
+  {
+    id: "title_saiyan",
+    name: "Ultra Instinct Grinder",
+    subtitle: "Custom Profile Title",
+    category: "title",
+    rarity: "LEGENDARY",
+    price: 40,
+    icon: "⚡",
+    accent: "#facc15",
+    description: "Equippable title: Ultra Instinct Grinder. Effortless autonomous execution.",
+    repeatable: false
+  },
+  {
+    id: "title_sovereign",
+    name: "Cosmic Sovereign",
+    subtitle: "Custom Profile Title",
+    category: "title",
+    rarity: "MYTHIC",
+    price: 75,
+    icon: "🌌",
+    accent: "#38bdf8",
+    description: "Equippable title: Cosmic Sovereign. Ultimate prestige across all 751 days.",
+    repeatable: false
+  },
+
+  // 3. Profile Auras & Name Frames
+  {
+    id: "aura_cyber",
+    name: "Cyber Neon Frame",
+    subtitle: "Animated Profile Aura",
+    category: "aura",
+    rarity: "RARE",
+    price: 22,
+    icon: "💠",
+    accent: "#06b6d4",
+    description: "Wraps your profile card, avatar, and leaderboard entry in an electric cyan neon pulse.",
+    repeatable: false
+  },
+  {
+    id: "aura_crimson",
+    name: "Crimson Sharingan Aura",
+    subtitle: "Animated Battle Aura",
+    category: "aura",
+    rarity: "EPIC",
+    price: 40,
+    icon: "🩸",
+    accent: "#ef4444",
+    description: "Fierce crimson-black battle aura that radiates pure intensity on your name & avatar.",
+    repeatable: false
+  },
+  {
+    id: "aura_golden",
+    name: "Super Golden Aura",
+    subtitle: "Radiant Saiyan Glow",
+    category: "aura",
+    rarity: "LEGENDARY",
+    price: 55,
+    icon: "✨",
+    accent: "#fbbf24",
+    description: "Supercharged golden shimmer effect around your profile and leaderboard badge.",
+    repeatable: false
+  },
+  {
+    id: "aura_void",
+    name: "Void Monarch Aura",
+    subtitle: "Mythic Shadow Mist",
+    category: "aura",
+    rarity: "MYTHIC",
+    price: 80,
+    icon: "🟣",
+    accent: "#a855f7",
+    description: "Royal violet eclipse glow reserved for top-tier warriors.",
+    repeatable: false
+  },
+
+  // 4. Power-Ups & Relics
+  {
+    id: "boost_shield",
+    name: "Streak Freeze Shield",
+    subtitle: "Inactivity Protection Consumable",
+    category: "booster",
+    rarity: "RARE",
+    price: 15,
+    icon: "🛡️",
+    accent: "#3b82f6",
+    description: "Keep in Inventory as a discipline shield & safety emblem for your quest.",
+    repeatable: true
+  },
+  {
+    id: "boost_luck",
+    name: "Mystery Box 2x Luck Elixir",
+    subtitle: "Active Mystery Box Booster",
+    category: "booster",
+    rarity: "EPIC",
+    price: 18,
+    icon: "🍀",
+    accent: "#22c55e",
+    description: "Activate from Inventory before opening your Daily Mystery Box for guaranteed Rare/Epic/Legendary odds!",
+    repeatable: true
+  },
+  {
+    id: "relic_katana",
+    name: "Obsidian Katana Relic",
+    subtitle: "Collectible Vault Relic",
+    category: "relic",
+    rarity: "EPIC",
+    price: 30,
+    icon: "🗡️",
+    accent: "#64748b",
+    description: "A razor-sharp obsidian blade displayed inside your Inventory showcase.",
+    repeatable: false
+  },
+  {
+    id: "relic_dragon",
+    name: "Imperial Dragon Relic",
+    subtitle: "Mythic Trophy Collectible",
+    category: "relic",
+    rarity: "MYTHIC",
+    price: 100,
+    icon: "🐉",
+    accent: "#f59e0b",
+    description: "A golden dragon statue crafted for legends who conquer hundreds of quests.",
+    repeatable: false
+  }
+];
+
+function normalizeInventory(rawInv) {
+  const base = (rawInv && typeof rawInv === "object") ? rawInv : {};
+  const items = Array.isArray(base.items) ? base.items.filter(Boolean) : [];
+  const purchases = Array.isArray(base.purchases) ? base.purchases.filter(Boolean) : [];
+  const equippedRaw = (base.equipped && typeof base.equipped === "object") ? base.equipped : {};
+  return {
+    items,
+    purchases,
+    equipped: {
+      character: equippedRaw.character || null,
+      title: equippedRaw.title || null,
+      aura: equippedRaw.aura || null
+    },
+    activeLuckBoost: !!base.activeLuckBoost
+  };
+}
+
+function resolveEquippedCosmetics(inv) {
+  const norm = normalizeInventory(inv);
+  let character = null;
+  let titleText = null;
+  let aura = null;
+
+  if (norm.equipped.character) {
+    const ownedChar = norm.items.find(i => i.itemId === norm.equipped.character || i.uid === norm.equipped.character);
+    if (ownedChar) {
+      const cat = SHOP_CATALOG.find(c => c.id === ownedChar.itemId);
+      character = { itemId: ownedChar.itemId, name: cat?.name || ownedChar.name, icon: cat?.icon || "🎌", kanji: cat?.kanji || "", accent: cat?.accent || "#a855f7" };
+    }
+  }
+  if (norm.equipped.title) {
+    const ownedTitle = norm.items.find(i => i.uid === norm.equipped.title || i.itemId === norm.equipped.title);
+    if (ownedTitle) {
+      titleText = ownedTitle.customText || ownedTitle.name;
+    }
+  }
+  if (norm.equipped.aura) {
+    const ownedAura = norm.items.find(i => i.itemId === norm.equipped.aura || i.uid === norm.equipped.aura);
+    if (ownedAura) {
+      aura = ownedAura.itemId;
+    }
+  }
+  return { character, titleText, aura };
+}
+
 // Auto-initialize connection
 init();
 
 module.exports = {
+  SHOP_CATALOG,
   applySketchpapaUpdate,
   isMongoActive() {
     return isMongoConnected;
@@ -493,6 +838,7 @@ module.exports = {
       trophies: 0,
       trophyTransfers: [],
       mysteryBox: { lastOpenedDate: null, streak: 0, totalOpened: 0, history: [] },
+      inventory: { items: [], purchases: [], equipped: { character: null, title: null, aura: null }, activeLuckBoost: false },
       lastActiveDate: todayStr,
       lastReminderDate: null,
       recentPenalty: null,
@@ -508,6 +854,8 @@ module.exports = {
     }
 
     if (!state) return defaultState;
+
+    const inventory = normalizeInventory(state.inventory);
 
     // Calculate earned trophies ledger (auto-heal if trophies were corrupted or zeroed by previous bugs)
     const taskRewards = state.rewards || {};
@@ -531,7 +879,11 @@ module.exports = {
       if (t.type === "received") netTransfers += (Number(t.amount) || 0);
       else if (t.type === "sent") netTransfers -= (Number(t.amount) || 0);
     }
-    const minLegitimateTrophies = Math.max(0, ledgerTrophies + netTransfers);
+    let shopSpent = 0;
+    for (const p of inventory.purchases) {
+      shopSpent += (Number(p.price) || 0);
+    }
+    const minLegitimateTrophies = Math.max(0, ledgerTrophies + netTransfers - shopSpent);
     const storedTrophies = Number(state.trophies) || 0;
     const finalTrophies = Math.max(storedTrophies, minLegitimateTrophies);
 
@@ -562,6 +914,7 @@ module.exports = {
       trophies: finalTrophies,
       trophyTransfers: transfers,
       mysteryBox: state.mysteryBox || { lastOpenedDate: null, streak: 0, totalOpened: 0, history: [] },
+      inventory,
       lastActiveDate: state.lastActiveDate || todayStr,
       lastReminderDate: state.lastReminderDate || null,
       recentPenalty: null,
@@ -573,18 +926,21 @@ module.exports = {
     const cleanEmail = email.trim().toLowerCase();
     const todayStr = new Date().toISOString().slice(0, 10);
 
-    // Fetch existing database state so peer transfers and mailbox logs are PERMANENT
+    // Fetch existing database state so peer transfers, mailbox logs & inventory are PERMANENT
     let existingTransfers = [];
     let existingMysteryBox = null;
+    let existingInventoryRaw = null;
     if (isMongoConnected) {
-      const existingDoc = await TrackerStateModel.findOne({ email: cleanEmail }, "trophyTransfers mysteryBox").lean();
+      const existingDoc = await TrackerStateModel.findOne({ email: cleanEmail }, "trophyTransfers mysteryBox inventory").lean();
       existingTransfers = Array.isArray(existingDoc?.trophyTransfers) ? existingDoc.trophyTransfers : [];
       existingMysteryBox = existingDoc?.mysteryBox || null;
+      existingInventoryRaw = existingDoc?.inventory || null;
     } else {
       const db = readLocalDb();
       const existingDoc = db.trackerStates ? db.trackerStates[cleanEmail] : null;
       existingTransfers = Array.isArray(existingDoc?.trophyTransfers) ? existingDoc.trophyTransfers : [];
       existingMysteryBox = existingDoc?.mysteryBox || null;
+      existingInventoryRaw = existingDoc?.inventory || null;
     }
 
     // Merge transfers by unique ID so transactions can NEVER be accidentally overwritten or deleted
@@ -626,6 +982,39 @@ module.exports = {
       finalMysteryBox = { lastOpenedDate: null, streak: 0, totalOpened: 0, history: [] };
     }
 
+    // Preserve & merge Inventory safely (purchases ledger is immutable & append-only)
+    const existingInv = normalizeInventory(existingInventoryRaw);
+    const incomingInv = normalizeInventory(state.inventory);
+    let finalInventory;
+    if (state._directInventoryWrite) {
+      // Called directly by shop/inventory backend endpoints (buy, equip, use)
+      const purchaseMap = new Map();
+      for (const p of existingInv.purchases) if (p?.id) purchaseMap.set(p.id, p);
+      for (const p of incomingInv.purchases) if (p?.id) purchaseMap.set(p.id, p);
+      finalInventory = {
+        ...incomingInv,
+        purchases: Array.from(purchaseMap.values()).sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0))
+      };
+    } else {
+      // Normal client sync: never let stale client wipe existing DB inventory items or purchases
+      const itemMap = new Map();
+      for (const it of existingInv.items) if (it?.uid) itemMap.set(it.uid, it);
+      for (const it of incomingInv.items) if (it?.uid && !itemMap.has(it.uid)) itemMap.set(it.uid, it);
+      const purchaseMap = new Map();
+      for (const p of existingInv.purchases) if (p?.id) purchaseMap.set(p.id, p);
+      for (const p of incomingInv.purchases) if (p?.id) purchaseMap.set(p.id, p);
+      finalInventory = {
+        items: Array.from(itemMap.values()),
+        purchases: Array.from(purchaseMap.values()).sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0)),
+        equipped: {
+          character: existingInv.equipped.character || incomingInv.equipped.character || null,
+          title: existingInv.equipped.title || incomingInv.equipped.title || null,
+          aura: existingInv.equipped.aura || incomingInv.equipped.aura || null
+        },
+        activeLuckBoost: existingInv.activeLuckBoost
+      };
+    }
+
     // Ensure trophies cannot be accidentally reduced below legitimate ledger rewards
     const taskRewards = state.rewards || {};
     let ledgerTrophies = 0;
@@ -646,7 +1035,11 @@ module.exports = {
       if (t.type === "received") netTransfers += (Number(t.amount) || 0);
       else if (t.type === "sent") netTransfers -= (Number(t.amount) || 0);
     }
-    const minLegitimateTrophies = Math.max(0, ledgerTrophies + netTransfers);
+    let shopSpent = 0;
+    for (const p of finalInventory.purchases) {
+      shopSpent += (Number(p.price) || 0);
+    }
+    const minLegitimateTrophies = Math.max(0, ledgerTrophies + netTransfers - shopSpent);
     const givenTrophies = Number(state.trophies) || 0;
     const finalTrophies = Math.max(givenTrophies, minLegitimateTrophies);
 
@@ -661,6 +1054,7 @@ module.exports = {
       trophies: finalTrophies,
       trophyTransfers: mergedTransfers,
       mysteryBox: finalMysteryBox,
+      inventory: finalInventory,
       lastActiveDate: state.lastActiveDate || todayStr,
       lastReminderDate: state.lastReminderDate !== undefined ? state.lastReminderDate : null,
       recentPenalty: null,
@@ -698,6 +1092,9 @@ module.exports = {
       quizRewards: [],
       quizDailyUsage: null,
       trophies: 0,
+      trophyTransfers: [],
+      mysteryBox: { lastOpenedDate: null, streak: 0, totalOpened: 0, history: [] },
+      inventory: { items: [], purchases: [], equipped: { character: null, title: null, aura: null }, activeLuckBoost: false },
       lastActiveDate: todayStr,
       lastReminderDate: null,
       recentPenalty: null,
@@ -730,7 +1127,7 @@ module.exports = {
 
     if (isMongoConnected) {
       const dbUsers = await UserModel.find({}, "id name email createdAt").lean();
-      const dbStates = await TrackerStateModel.find({}, "email trophies lastActiveDate updatedAt").lean();
+      const dbStates = await TrackerStateModel.find({}, "email trophies inventory lastActiveDate updatedAt").lean();
       const dbBans = await BannedEmailModel.find({}, "email").lean();
       usersList = dbUsers || [];
       for (const s of dbStates || []) {
@@ -762,26 +1159,30 @@ module.exports = {
         const state = statesMap[email] || {};
         const trophies = Number(state.trophies) || 0;
         const lastActive = state.lastActiveDate || (state.updatedAt ? String(state.updatedAt).slice(0, 10) : "");
+        const cosmetics = resolveEquippedCosmetics(state.inventory);
         return {
           id: u.id,
           name: u.name || "Disciplined Grinder",
           emailMasked: maskEmail(email),
           email,
           trophies,
-          lastActive
+          lastActive,
+          cosmetics
         };
       });
 
     for (const [emailKey, state] of Object.entries(statesMap)) {
       if (bansMap[emailKey.toLowerCase()]) continue;
       if (!competitors.some((c) => c.email === emailKey.toLowerCase())) {
+        const cosmetics = resolveEquippedCosmetics(state.inventory);
         competitors.push({
           id: emailKey,
           name: "Disciplined Grinder",
           emailMasked: maskEmail(emailKey),
           email: emailKey.toLowerCase(),
           trophies: Number(state.trophies) || 0,
-          lastActive: state.lastActiveDate || ""
+          lastActive: state.lastActiveDate || "",
+          cosmetics
         });
       }
     }
@@ -802,7 +1203,10 @@ module.exports = {
         emailMasked: c.emailMasked,
         trophies: c.trophies,
         lastActive: c.lastActive,
-        isCurrentUser: !!isCurrentUser
+        isCurrentUser: !!isCurrentUser,
+        equippedCharacter: c.cosmetics?.character || null,
+        equippedTitle: c.cosmetics?.titleText || null,
+        equippedAura: c.cosmetics?.aura || null
       };
     });
 
@@ -1468,6 +1872,11 @@ module.exports = {
       newStreak = 1;
     }
 
+    // Check if user has an active Mystery Box 2x Luck Elixir from Inventory!
+    const inv = normalizeInventory(state.inventory);
+    const luckElixirActive = !!inv.activeLuckBoost;
+    const effectiveStreak = luckElixirActive ? Math.max(newStreak, 8) : newStreak;
+
     // Luck ratio calculation (range 1 - 50)
     // Daily consecutive openers enjoy significantly boosted probabilities for Epic & Legendary rolls.
     // At the same time, any player on any day has a shot at higher rolls.
@@ -1475,19 +1884,19 @@ module.exports = {
     let wonTrophies = 1;
     let rarity = "COMMON";
 
-    if (newStreak >= 8) {
+    if (effectiveStreak >= 8) {
       // Relentless Master (High Luck Tier)
-      if (roll < 0.35) { // 35% Legendary (41-50)
+      if (roll < (luckElixirActive ? 0.50 : 0.35)) { // Legendary (41-50)
         wonTrophies = Math.floor(Math.random() * 10) + 41;
         rarity = "LEGENDARY";
-      } else if (roll < 0.85) { // 50% Epic (26-40)
+      } else if (roll < 0.90) { // Epic (26-40)
         wonTrophies = Math.floor(Math.random() * 15) + 26;
         rarity = "EPIC";
-      } else { // 15% Rare (15-25)
+      } else { // Rare (15-25)
         wonTrophies = Math.floor(Math.random() * 11) + 15;
         rarity = "RARE";
       }
-    } else if (newStreak >= 5) {
+    } else if (effectiveStreak >= 5) {
       // Hardcore Consistency Tier
       if (roll < 0.20) { // 20% Legendary (41-50)
         wonTrophies = Math.floor(Math.random() * 10) + 41;
@@ -1502,7 +1911,7 @@ module.exports = {
         wonTrophies = Math.floor(Math.random() * 7) + 5;
         rarity = "COMMON";
       }
-    } else if (newStreak >= 2) {
+    } else if (effectiveStreak >= 2) {
       // Consistent Grinder Tier
       if (roll < 0.12) { // 12% Legendary (41-50)
         wonTrophies = Math.floor(Math.random() * 10) + 41;
@@ -1536,11 +1945,18 @@ module.exports = {
 
     wonTrophies = Math.max(1, Math.min(50, wonTrophies));
 
+    if (luckElixirActive) {
+      inv.activeLuckBoost = false;
+      state.inventory = inv;
+      state._directInventoryWrite = true;
+    }
+
     const historyEntry = {
       date: todayStr,
       trophies: wonTrophies,
       rarity,
       streak: newStreak,
+      boostedByElixir: luckElixirActive,
       timestamp: new Date().toISOString()
     };
 
@@ -1557,7 +1973,7 @@ module.exports = {
       counterpartyName: "Daily Mystery Box 🎁",
       counterpartyEmail: "mysterybox@dailygrind.local",
       amount: wonTrophies,
-      note: `Daily Mystery Box (${rarity} · ${newStreak}-Day Streak)`,
+      note: `Daily Mystery Box (${rarity} · ${newStreak}-Day Streak${luckElixirActive ? ' · 🍀 2x Elixir' : ''})`,
       timestamp: new Date().toISOString(),
       isRead: false
     };
@@ -1577,7 +1993,200 @@ module.exports = {
       totalOpened: mb.totalOpened,
       newTotalTrophies: state.trophies,
       transaction: mbTx,
-      lastOpenedDate: todayStr
+      lastOpenedDate: todayStr,
+      luckElixirUsed: luckElixirActive,
+      inventory: inv
     };
+  },
+
+  getShopCatalog() {
+    return SHOP_CATALOG;
+  },
+
+  async buyShopItem(email, itemId, customInput = "") {
+    if (!email) throw new Error("Email required");
+    const cleanEmail = email.trim().toLowerCase();
+    const catalogItem = SHOP_CATALOG.find(item => item.id === itemId);
+    if (!catalogItem) throw new Error("Shop item not found.");
+
+    const state = await this.getTrackerState(cleanEmail);
+    const currentTrophies = Number(state.trophies) || 0;
+    const inv = normalizeInventory(state.inventory);
+
+    if (currentTrophies < catalogItem.price) {
+      throw new Error(`Insufficient trophies! Need ${catalogItem.price} 🏆, you have ${currentTrophies} 🏆.`);
+    }
+
+    let cleanCustomText = null;
+    if (catalogItem.customizable) {
+      cleanCustomText = String(customInput || "").trim().replace(/\s+/g, " ");
+      if (cleanCustomText.length < 2) {
+        throw new Error("Please enter a custom title (at least 2 characters).");
+      }
+      if (cleanCustomText.length > 28) {
+        throw new Error("Custom title must be 28 characters or fewer.");
+      }
+    }
+
+    if (!catalogItem.repeatable) {
+      const alreadyOwned = inv.items.some(i => i.itemId === catalogItem.id);
+      if (alreadyOwned) {
+        throw new Error(`You already own "${catalogItem.name}" in your Inventory!`);
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const purchaseRecord = {
+      id: `shop_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      itemId: catalogItem.id,
+      name: cleanCustomText ? `Custom Title: ${cleanCustomText}` : catalogItem.name,
+      category: catalogItem.category,
+      price: catalogItem.price,
+      rarity: catalogItem.rarity,
+      customText: cleanCustomText,
+      timestamp: nowIso
+    };
+
+    let addedItem = null;
+    if (catalogItem.category === "booster") {
+      const existingBooster = inv.items.find(i => i.itemId === catalogItem.id);
+      if (existingBooster) {
+        existingBooster.qty = (Number(existingBooster.qty) || 1) + 1;
+        existingBooster.lastPurchasedAt = nowIso;
+        addedItem = existingBooster;
+      } else {
+        addedItem = {
+          uid: `inv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          itemId: catalogItem.id,
+          name: catalogItem.name,
+          subtitle: catalogItem.subtitle,
+          category: catalogItem.category,
+          rarity: catalogItem.rarity,
+          icon: catalogItem.icon,
+          accent: catalogItem.accent,
+          pricePaid: catalogItem.price,
+          qty: 1,
+          purchasedAt: nowIso
+        };
+        inv.items.unshift(addedItem);
+      }
+    } else {
+      addedItem = {
+        uid: `inv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        itemId: catalogItem.id,
+        name: cleanCustomText || catalogItem.name,
+        subtitle: catalogItem.customizable ? "Forged 1-of-1 Custom Title" : catalogItem.subtitle,
+        category: catalogItem.category,
+        rarity: catalogItem.rarity,
+        icon: catalogItem.icon,
+        kanji: catalogItem.kanji || "",
+        accent: catalogItem.accent,
+        customText: cleanCustomText,
+        pricePaid: catalogItem.price,
+        qty: 1,
+        purchasedAt: nowIso
+      };
+      inv.items.unshift(addedItem);
+
+      // Auto-equip newly bought character, title, or aura for instant gratification!
+      if (catalogItem.category === "character") {
+        inv.equipped.character = catalogItem.id;
+      } else if (catalogItem.category === "title") {
+        inv.equipped.title = addedItem.uid;
+      } else if (catalogItem.category === "aura") {
+        inv.equipped.aura = catalogItem.id;
+      }
+    }
+
+    inv.purchases.unshift(purchaseRecord);
+
+    state.trophies = Math.max(0, currentTrophies - catalogItem.price);
+    state.inventory = inv;
+    state._directInventoryWrite = true;
+
+    await this.saveTrackerState(cleanEmail, state);
+
+    return {
+      success: true,
+      purchasedItem: addedItem,
+      purchaseRecord,
+      newTotalTrophies: state.trophies,
+      inventory: inv
+    };
+  },
+
+  async equipInventoryItem(email, uid, unequipCategory = null) {
+    if (!email) throw new Error("Email required");
+    const cleanEmail = email.trim().toLowerCase();
+    const state = await this.getTrackerState(cleanEmail);
+    const inv = normalizeInventory(state.inventory);
+
+    if (unequipCategory && ["character", "title", "aura"].includes(unequipCategory)) {
+      inv.equipped[unequipCategory] = null;
+      state.inventory = inv;
+      state._directInventoryWrite = true;
+      await this.saveTrackerState(cleanEmail, state);
+      return { success: true, inventory: inv };
+    }
+
+    const owned = inv.items.find(i => i.uid === uid || i.itemId === uid);
+    if (!owned) throw new Error("Item not found in your Inventory.");
+
+    if (owned.category === "character") {
+      inv.equipped.character = owned.itemId;
+    } else if (owned.category === "title") {
+      inv.equipped.title = owned.uid;
+    } else if (owned.category === "aura") {
+      inv.equipped.aura = owned.itemId;
+    } else {
+      throw new Error("This item cannot be equipped.");
+    }
+
+    state.inventory = inv;
+    state._directInventoryWrite = true;
+    await this.saveTrackerState(cleanEmail, state);
+
+    return { success: true, inventory: inv };
+  },
+
+  async useInventoryItem(email, itemId) {
+    if (!email) throw new Error("Email required");
+    const cleanEmail = email.trim().toLowerCase();
+    const state = await this.getTrackerState(cleanEmail);
+    const inv = normalizeInventory(state.inventory);
+
+    const owned = inv.items.find(i => i.itemId === itemId || i.uid === itemId);
+    if (!owned || (Number(owned.qty) || 0) < 1) {
+      throw new Error("You don't have any left in your Inventory.");
+    }
+
+    if (owned.itemId === "boost_luck") {
+      if (inv.activeLuckBoost) {
+        throw new Error("Mystery Box 2x Luck Elixir is already active! Open your Mystery Box first.");
+      }
+      owned.qty = Math.max(0, (Number(owned.qty) || 1) - 1);
+      if (owned.qty === 0) {
+        inv.items = inv.items.filter(i => i.uid !== owned.uid);
+      }
+      inv.activeLuckBoost = true;
+      state.inventory = inv;
+      state._directInventoryWrite = true;
+      await this.saveTrackerState(cleanEmail, state);
+      return {
+        success: true,
+        message: "🍀 Mystery Box 2x Luck Elixir activated! Open your next Mystery Box for guaranteed high-tier odds.",
+        inventory: inv
+      };
+    }
+
+    if (owned.itemId === "boost_shield") {
+      return {
+        success: true,
+        message: `🛡️ You have ${owned.qty} Streak Freeze Shield${owned.qty > 1 ? 's' : ''} guarding your Inventory!`,
+        inventory: inv
+      };
+    }
+
+    throw new Error("This item is a permanent collectible or cosmetic.");
   }
 };

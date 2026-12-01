@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=5.6" />
+    <link rel="stylesheet" href="styles.css?v=6.0" />
   </head>
   <body class="app-body">
     <div class="ambient ambient-one"></div>
@@ -28,7 +28,8 @@
 
         <nav class="side-nav" aria-label="Main navigation">
           <a class="nav-link is-active" href="#dashboard" data-view="dashboard"><span>⌂</span>Dashboard</a>
-          <a class="nav-link" href="#vault" data-view="vault"><span>🏆</span>Trophy Vault</a>
+          <a class="nav-link" href="#inventory" data-view="inventory"><span>🎒</span>Inventory</a>
+          <a class="nav-link" href="#shop" data-view="shop"><span>🛍️</span><span class="nav-link-text">Trophy Shop</span><span class="nav-live-chip" style="background:rgba(255,193,7,0.2);color:#ffd54f;border-color:rgba(255,193,7,0.4);">NEW</span></a>
           <a class="nav-link" href="#mailbox" data-view="mailbox"><span>📬</span><span class="nav-link-text">Mailbox</span><span class="nav-live-chip mailbox-nav-badge" id="sidebarMailboxBadge" style="display:none;">0</span></a>
           <a class="nav-link" href="#quiz" data-view="quiz"><span>⚡</span>Skill Arena</a>
           <a class="nav-link" href="#leaderboard" data-view="leaderboard"><span>🏅</span><span class="nav-link-text">Leaderboard</span><span class="nav-live-chip">LIVE</span></a>
@@ -70,10 +71,10 @@
           <div class="topbar-actions">
             <button class="date-chip" id="dateButton" type="button" aria-label="Choose date"><span>▣</span><span id="dateLabel">Thu, 11 Sep 2026</span></button>
             <input id="datePicker" class="visually-hidden" type="date" />
-            <button class="trophy-chip" id="userTrophyBadge" type="button" title="View Trophy Vault & Titles" aria-label="View Trophy Vault">
+            <button class="trophy-chip" id="userTrophyBadge" type="button" title="View Inventory & Collectibles" aria-label="View Inventory">
               <span class="trophy-icon">🏆</span>
               <strong id="userTrophyCount">0</strong>
-              <small>Vault</small>
+              <small>Inventory</small>
             </button>
             <button class="trophy-send-topbar-chip" id="topbarSendTrophyBtn" type="button" title="Send Trophies to a Friend" aria-label="Send Trophies">
               <span>🎁</span>
@@ -91,8 +92,11 @@
             </button>
             <div class="profile-menu" id="profileMenu" hidden>
               <p>Signed in as <strong data-profile-email>guest@dailygrind.local</strong></p>
-              <a href="#vault" id="profileVaultLink" style="display:flex; align-items:center; gap:8px; font-size:12px; color:#ffca42; margin:8px 0 6px; text-decoration:none; padding:6px 10px; background:rgba(255,193,7,.12); border-radius:6px; border:1px solid rgba(255,193,7,.3);">
-                <span>🏆</span><span><b><strong id="profileTrophyCount">0</strong> Trophies</b> · Open Vault →</span>
+              <a href="#inventory" id="profileVaultLink" style="display:flex; align-items:center; gap:8px; font-size:12px; color:#ffca42; margin:8px 0 4px; text-decoration:none; padding:6px 10px; background:rgba(255,193,7,.12); border-radius:6px; border:1px solid rgba(255,193,7,.3);">
+                <span>🎒</span><span><b><strong id="profileTrophyCount">0</strong> Trophies</b> · Inventory →</span>
+              </a>
+              <a href="#shop" id="profileShopLink" style="display:flex; align-items:center; gap:8px; font-size:12px; color:#f472b6; margin:4px 0 6px; text-decoration:none; padding:6px 10px; background:rgba(244,114,182,.12); border-radius:6px; border:1px solid rgba(244,114,182,.3);">
+                <span>🛍️</span><span><b>Trophy Shop</b> · Anime & Titles →</span>
               </a>
               <button id="profileSendTrophyBtn" type="button" style="display:flex; align-items:center; gap:8px; width:100%; font-size:12px; color:#4ade80; margin:4px 0; text-decoration:none; padding:6px 10px; background:rgba(74,222,128,.12); border-radius:6px; border:1px solid rgba(74,222,128,.3); cursor:pointer; text-align:left;">
                 <span>🎁</span><span><b>Send Trophies</b> · Gift a Friend</span>
@@ -250,7 +254,7 @@
         <div class="reward-trophy-pill" id="rewardTrophyPill">
           <span class="trophy-sparkle">🏆</span>
           <div>
-            <strong id="rewardTrophiesEarned">+2 Trophies Added to Vault!</strong>
+            <strong id="rewardTrophiesEarned">+2 Trophies Added to Inventory!</strong>
             <small id="rewardTotalTrophies">You now have 2 Trophies</small>
           </div>
         </div>
@@ -320,7 +324,7 @@
             <span class="wh-icon">🏆</span>
             <div>
               <strong>2 Trophies Per Day Bounty</strong>
-              <small>Complete all daily tasks each day to deposit 2 trophies directly into your vault.</small>
+              <small>Complete all daily tasks each day to deposit trophies directly into your inventory.</small>
             </div>
           </div>
           <div class="welcome-highlight-item">
@@ -331,10 +335,10 @@
             </div>
           </div>
           <div class="welcome-highlight-item">
-            <span class="wh-icon">🛡️</span>
+            <span class="wh-icon">🎒</span>
             <div>
-              <strong>Permanent Vault & Titles</strong>
-              <small>Your trophies, streaks, and titles remain permanently saved to your profile.</small>
+              <strong>Permanent Inventory & Shop</strong>
+              <small>Your trophies, anime characters, custom titles, and relics stay permanently saved to your profile.</small>
             </div>
           </div>
         </div>
@@ -409,7 +413,7 @@
         <div class="penalty-icon">⚠️</div>
         <p class="penalty-eyebrow">DISCIPLINE PENALTY APPLIED</p>
         <h2>Inactivity <em>Detected</em></h2>
-        <p class="penalty-desc" id="penaltyDesc">You were inactive for 6 days. The 5-day inactivity rule deducted 1 trophy from your vault.</p>
+        <p class="penalty-desc" id="penaltyDesc">You were inactive for 6 days. The 5-day inactivity rule deducted 1 trophy from your inventory.</p>
         <div class="penalty-stat-pill">
           <div>
             <strong id="penaltyDaysCount">6</strong>
@@ -421,7 +425,7 @@
           </div>
           <div>
             <strong id="penaltyCurrentTrophies">0</strong>
-            <span>VAULT BALANCE</span>
+            <span>TROPHY BALANCE</span>
           </div>
         </div>
         <p class="penalty-motto">“True discipline is not tested when it is easy—it is proven by showing up every single day.”</p>
@@ -443,7 +447,7 @@
         </div>
 
         <div class="transfer-vault-pill">
-          <span>Your Vault Balance:</span>
+          <span>Your Trophy Balance:</span>
           <strong id="transferSenderBalance">0 🏆</strong>
         </div>
 
@@ -468,7 +472,7 @@
                 <button type="button" class="transfer-chip" id="transferChipAll">MAX</button>
               </div>
             </div>
-            <small id="transferRemainingHint" class="transfer-hint">Remaining in your vault: <strong id="transferRemainingCount">0</strong> 🏆</small>
+            <small id="transferRemainingHint" class="transfer-hint">Remaining in your inventory: <strong id="transferRemainingCount">0</strong> 🏆</small>
           </div>
 
           <div class="transfer-field-group">
@@ -548,20 +552,40 @@
           <div class="mystery-streak-reward-pill">
             <span>🔥 Daily Mystery Streak: <strong id="mysteryRewardStreak">1 Day</strong></span>
             <span>·</span>
-            <span>Vault: <strong id="mysteryNewVaultBalance">0 🏆</strong></span>
+            <span>Trophies: <strong id="mysteryNewVaultBalance">0 🏆</strong></span>
           </div>
 
           <button type="button" class="primary-button mystery-claim-reward-btn" id="claimMysteryRewardBtn">
-            <span>Collect Trophies & Add to Vault 🏆</span>
+            <span>Collect Trophies & Add to Inventory 🏆</span>
           </button>
         </div>
       </div>
     </dialog>
 
+    <!-- Forge Custom Title Modal -->
+    <dialog class="modal capture-modal" id="customTitleModal">
+      <div class="modal-card capture-modal-card" style="max-width:440px;">
+        <button class="modal-close" type="button" id="closeCustomTitleModalBtn" aria-label="Close" onclick="document.getElementById('customTitleModal').close()">×</button>
+        <p class="eyebrow" style="color:#f59e0b;">✍️ CUSTOM TITLE FORGE · 35 🏆</p>
+        <h2 style="margin:4px 0 8px;">Forge Your Own Title</h2>
+        <p style="font-size:13px; color:#94a3b8; margin:0 0 14px;">Enter a custom title (2 to 28 characters). Once forged, it goes straight to your Inventory and equips on your profile & Leaderboard!</p>
+        <form id="customTitleForgeForm" onsubmit="return false;" style="display:flex; flex-direction:column; gap:12px;">
+          <input type="text" id="customTitleInput" maxlength="28" placeholder="e.g. CEO of Consistency" required style="padding:12px 14px; border-radius:10px; border:1px solid rgba(245,158,11,0.4); background:rgba(15,23,42,0.85); color:#fff; font-size:15px; font-weight:700;" />
+          <div id="customTitleError" style="display:none; color:#f87171; font-size:12.5px;"></div>
+          <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button type="button" class="button button-ghost" onclick="document.getElementById('customTitleModal').close()">Cancel</button>
+            <button type="submit" class="primary-button" id="confirmForgeTitleBtn" style="background:linear-gradient(135deg,#f59e0b,#d97706); color:#090d16; font-weight:800;">
+              <span>✍️ Forge & Equip (35 🏆)</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="auth.js?v=5.8"></script>
-    <script src="quiz.js?v=5.8"></script>
-    <script src="app.js?v=5.8"></script>
+    <script src="auth.js?v=6.0"></script>
+    <script src="quiz.js?v=6.0"></script>
+    <script src="app.js?v=6.0"></script>
   </body>
 </html>

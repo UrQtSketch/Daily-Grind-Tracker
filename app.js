@@ -625,7 +625,133 @@
   let activeQuizReport = null;
   let currentQuestionSelectedOption = null;
   const weekLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const validViews = ["dashboard", "vault", "mailbox", "quiz", "leaderboard", "habits", "goals", "analytics", "history", "journal", "notes", "settings", "support", "admin"];
+  const validViews = ["dashboard", "inventory", "shop", "vault", "mailbox", "quiz", "leaderboard", "habits", "goals", "analytics", "history", "journal", "notes", "settings", "support", "admin"];
+
+  let shopActiveCategory = "all";
+  let invActiveCategory = "all";
+  let shopCatalogCache = null;
+
+  const DEFAULT_SHOP_CATALOG = [
+    { id: "char_naruto", name: "Blaze Shinobi", subtitle: "Uzumaki Ninja Spirit", category: "character", rarity: "RARE", price: 15, icon: "🦊", kanji: "忍", accent: "#ff8c00", description: "Never goes back on his word. Fuel your 751-day ninja way with relentless grit.", repeatable: false },
+    { id: "char_tanjiro", name: "Sun Breathing Slayer", subtitle: "Hinokami Kagura", category: "character", rarity: "RARE", price: 20, icon: "🌊", kanji: "日", accent: "#ef4444", description: "Total concentration breathing through every tough workout and study session.", repeatable: false },
+    { id: "char_zoro", name: "Three-Blade Ronin", subtitle: "Santoryu Swordsman", category: "character", rarity: "RARE", price: 25, icon: "⚔️", kanji: "剣", accent: "#22c55e", description: "Nothing happened. Carries the heaviest discipline when nobody else is watching.", repeatable: false },
+    { id: "char_goku", name: "Saiyan Ascendant", subtitle: "Ultra Instinct Mode", category: "character", rarity: "EPIC", price: 30, icon: "⚡", kanji: "超", accent: "#eab308", description: "Breaks past every limit wall and awakens a blinding golden aura.", repeatable: false },
+    { id: "char_levi", name: "Survey Captain", subtitle: "Humanity's Strongest", category: "character", rarity: "EPIC", price: 35, icon: "🦅", kanji: "翼", accent: "#14b8a6", description: "Cold precision, zero excuses, unmatched daily execution.", repeatable: false },
+    { id: "char_gojo", name: "Infinity Sorcerer", subtitle: "Six Eyes · Limitless", category: "character", rarity: "EPIC", price: 45, icon: "🔮", kanji: "∞", accent: "#38bdf8", description: "Domain Expansion: Infinite Focus. Distractions cannot touch you.", repeatable: false },
+    { id: "char_jinwoo", name: "Shadow Monarch", subtitle: "Sung Jin-Woo · Arise", category: "character", rarity: "LEGENDARY", price: 65, icon: "👤", kanji: "影", accent: "#a855f7", description: "The System chose you. Level up solo until your shadow army rules the leaderboard.", repeatable: false },
+    { id: "char_sukuna", name: "King of Curses", subtitle: "Malevolent Shrine", category: "character", rarity: "MYTHIC", price: 85, icon: "👹", kanji: "呪", accent: "#f43f5e", description: "Supreme mythic presence reserved for grinders who dominate every single arena.", repeatable: false },
+
+    { id: "title_forged", name: "Forge Your Own Custom Title", subtitle: "1-of-1 Personalized Title", category: "title", rarity: "LEGENDARY", price: 35, icon: "✍️", accent: "#f59e0b", description: "Write your own custom title (up to 28 characters) and equip it on your profile & leaderboard!", repeatable: true, customizable: true },
+    { id: "title_lonewolf", name: "Silent Alpha", subtitle: "Custom Profile Title", category: "title", rarity: "COMMON", price: 12, icon: "🐺", accent: "#94a3b8", description: "Equippable title: Silent Alpha. Work in silence, let your vault speak.", repeatable: false },
+    { id: "title_hashira", name: "Hashira of Focus", subtitle: "Custom Profile Title", category: "title", rarity: "RARE", price: 18, icon: "🔥", accent: "#fb7185", description: "Equippable title: Hashira of Focus. Peak pillar-grade daily discipline.", repeatable: false },
+    { id: "title_hokage", name: "Grind Hokage", subtitle: "Custom Profile Title", category: "title", rarity: "RARE", price: 20, icon: "🍃", accent: "#f97316", description: "Equippable title: Grind Hokage. Leader of the Hidden Consistency Village.", repeatable: false },
+    { id: "title_monarch", name: "Shadow Monarch", subtitle: "Custom Profile Title", category: "title", rarity: "EPIC", price: 25, icon: "👑", accent: "#c084fc", description: "Equippable title: Shadow Monarch. Arise above every missed habit.", repeatable: false },
+    { id: "title_saiyan", name: "Ultra Instinct Grinder", subtitle: "Custom Profile Title", category: "title", rarity: "LEGENDARY", price: 40, icon: "⚡", accent: "#facc15", description: "Equippable title: Ultra Instinct Grinder. Effortless autonomous execution.", repeatable: false },
+    { id: "title_sovereign", name: "Cosmic Sovereign", subtitle: "Custom Profile Title", category: "title", rarity: "MYTHIC", price: 75, icon: "🌌", accent: "#38bdf8", description: "Equippable title: Cosmic Sovereign. Ultimate prestige across all 751 days.", repeatable: false },
+
+    { id: "aura_cyber", name: "Cyber Neon Frame", subtitle: "Animated Profile Aura", category: "aura", rarity: "RARE", price: 22, icon: "💠", accent: "#06b6d4", description: "Wraps your profile card, avatar, and leaderboard entry in an electric cyan neon pulse.", repeatable: false },
+    { id: "aura_crimson", name: "Crimson Sharingan Aura", subtitle: "Animated Battle Aura", category: "aura", rarity: "EPIC", price: 40, icon: "🩸", accent: "#ef4444", description: "Fierce crimson-black battle aura that radiates pure intensity on your name & avatar.", repeatable: false },
+    { id: "aura_golden", name: "Super Golden Aura", subtitle: "Radiant Saiyan Glow", category: "aura", rarity: "LEGENDARY", price: 55, icon: "✨", accent: "#fbbf24", description: "Supercharged golden shimmer effect around your profile and leaderboard badge.", repeatable: false },
+    { id: "aura_void", name: "Void Monarch Aura", subtitle: "Mythic Shadow Mist", category: "aura", rarity: "MYTHIC", price: 80, icon: "🟣", accent: "#a855f7", description: "Royal violet eclipse glow reserved for top-tier warriors.", repeatable: false },
+
+    { id: "boost_shield", name: "Streak Freeze Shield", subtitle: "Inactivity Protection Consumable", category: "booster", rarity: "RARE", price: 15, icon: "🛡️", accent: "#3b82f6", description: "Keep in Inventory as a discipline shield & safety emblem for your quest.", repeatable: true },
+    { id: "boost_luck", name: "Mystery Box 2x Luck Elixir", subtitle: "Active Mystery Box Booster", category: "booster", rarity: "EPIC", price: 18, icon: "🍀", accent: "#22c55e", description: "Activate from Inventory before opening your Daily Mystery Box for guaranteed Rare/Epic/Legendary odds!", repeatable: true },
+    { id: "relic_katana", name: "Obsidian Katana Relic", subtitle: "Collectible Relic", category: "relic", rarity: "EPIC", price: 30, icon: "🗡️", accent: "#64748b", description: "A razor-sharp obsidian blade displayed inside your Inventory showcase.", repeatable: false },
+    { id: "relic_dragon", name: "Imperial Dragon Relic", subtitle: "Mythic Trophy Collectible", category: "relic", rarity: "MYTHIC", price: 100, icon: "🐉", accent: "#f59e0b", description: "A golden dragon statue crafted for legends who conquer hundreds of quests.", repeatable: false }
+  ];
+
+  function getShopCatalogList() {
+    return (Array.isArray(shopCatalogCache) && shopCatalogCache.length) ? shopCatalogCache : DEFAULT_SHOP_CATALOG;
+  }
+
+  function renderAnimeArtworkSvg(itemId, size = 64) {
+    const configs = {
+      char_naruto: { bg1: "#ff7b00", bg2: "#451a03", hair: "#facc15", eye: "#38bdf8", mark: "⚡", kanji: "忍", accent: "#fb923c" },
+      char_tanjiro: { bg1: "#dc2626", bg2: "#064e3b", hair: "#450a0a", eye: "#f87171", mark: "🔥", kanji: "日", accent: "#34d399" },
+      char_zoro: { bg1: "#16a34a", bg2: "#052e16", hair: "#4ade80", eye: "#fde047", mark: "⚔️", kanji: "剣", accent: "#22c55e" },
+      char_goku: { bg1: "#eab308", bg2: "#1e1b4b", hair: "#fef08a", eye: "#e2e8f0", mark: "⚡", kanji: "超", accent: "#facc15" },
+      char_levi: { bg1: "#0d9488", bg2: "#0f172a", hair: "#1e293b", eye: "#5eead4", mark: "🦅", kanji: "翼", accent: "#2dd4bf" },
+      char_gojo: { bg1: "#0284c7", bg2: "#1e1b4b", hair: "#f8fafc", eye: "#38bdf8", mark: "∞", kanji: "∞", accent: "#7dd3fc" },
+      char_jinwoo: { bg1: "#7e22ce", bg2: "#090514", hair: "#1e1b4b", eye: "#a855f7", mark: "👤", kanji: "影", accent: "#c084fc" },
+      char_sukuna: { bg1: "#be123c", bg2: "#18040a", hair: "#fda4af", eye: "#ef4444", mark: "👹", kanji: "呪", accent: "#fb7185" }
+    };
+    const c = configs[itemId] || configs.char_jinwoo;
+    const uid = `${itemId}_${Math.random().toString(36).slice(2, 6)}`;
+    return `
+      <svg width="${size}" height="${size}" viewBox="0 0 80 80" class="anime-portrait-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="ag_${uid}" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="${c.bg1}" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="${c.bg2}" stop-opacity="1"/>
+          </radialGradient>
+        </defs>
+        <rect width="80" height="80" rx="20" fill="url(#ag_${uid})" stroke="${c.accent}" stroke-width="2.5"/>
+        <circle cx="40" cy="40" r="31" fill="none" stroke="${c.accent}" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="64" y="23" font-size="14" font-weight="900" fill="${c.accent}" fill-opacity="0.7" text-anchor="middle">${c.kanji}</text>
+        <!-- Stylized Anime Silhouette Bust -->
+        <path d="M18 76 C20 58, 60 58, 62 76 Z" fill="#0b101d" stroke="${c.accent}" stroke-width="1.5"/>
+        <!-- Spiky Hair / Aura Crown -->
+        <path d="M22 36 L16 24 L27 28 L33 14 L41 24 L49 13 L53 27 L64 23 L58 37 Z" fill="${c.hair}" opacity="0.95"/>
+        <!-- Face Contour -->
+        <path d="M26 34 C26 24, 54 24, 54 34 C54 48, 46 56, 40 57 C34 56, 26 48, 26 34 Z" fill="#f8fafc" fill-opacity="0.94"/>
+        <!-- Fierce Anime Eyes -->
+        <path d="M30 37 L37 39 L31 41 Z" fill="${c.eye}"/>
+        <path d="M50 37 L43 39 L49 41 Z" fill="${c.eye}"/>
+        <circle cx="34" cy="39" r="1.3" fill="#ffffff"/>
+        <circle cx="46" cy="39" r="1.3" fill="#ffffff"/>
+        <!-- Energy Flare -->
+        <path d="M36 49 Q40 52 44 49" stroke="#0f172a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      </svg>`;
+  }
+
+  function renderShopItemVisual(item, size = 64) {
+    const id = item.itemId || item.id;
+    if (item.category === "character") {
+      return renderAnimeArtworkSvg(id, size);
+    }
+    if (item.category === "aura") {
+      return `<div class="shop-aura-orb shop-aura-${id}" style="width:${size}px;height:${size}px;"><span>${item.icon || '✨'}</span></div>`;
+    }
+    if (item.category === "title") {
+      return `<div class="shop-title-crest" style="width:${size}px;height:${size}px;border-color:${item.accent || '#fbbf24'};"><span>${item.icon || '👑'}</span></div>`;
+    }
+    return `<div class="shop-relic-orb" style="width:${size}px;height:${size}px;border-color:${item.accent || '#38bdf8'};"><span>${item.icon || '🎁'}</span></div>`;
+  }
+
+  function getUserInventory() {
+    const raw = (trackerState && trackerState.inventory) ? trackerState.inventory : {};
+    return {
+      items: Array.isArray(raw.items) ? raw.items : [],
+      purchases: Array.isArray(raw.purchases) ? raw.purchases : [],
+      equipped: (raw.equipped && typeof raw.equipped === "object") ? raw.equipped : { character: null, title: null, aura: null },
+      activeLuckBoost: !!raw.activeLuckBoost
+    };
+  }
+
+  function getEquippedUserCosmetics() {
+    const inv = getUserInventory();
+    let character = null;
+    let titleText = null;
+    let aura = inv.equipped.aura || null;
+    if (inv.equipped.character) {
+      const cat = getShopCatalogList().find(c => c.id === inv.equipped.character);
+      const owned = inv.items.find(i => i.itemId === inv.equipped.character);
+      if (owned) {
+        character = { itemId: owned.itemId, name: cat?.name || owned.name, icon: cat?.icon || owned.icon || "🎌", kanji: cat?.kanji || owned.kanji || "" };
+      }
+    }
+    if (inv.equipped.title) {
+      const ownedTitle = inv.items.find(i => i.uid === inv.equipped.title || i.itemId === inv.equipped.title);
+      if (ownedTitle) {
+        titleText = ownedTitle.customText || ownedTitle.name;
+      }
+    }
+    if (aura) {
+      const ownedAura = inv.items.find(i => i.itemId === aura || i.uid === aura);
+      if (!ownedAura) aura = null;
+    }
+    return { character, titleText, aura };
+  }
 
   /* -------------------------------------------------------------
      30-TIER DISCIPLINED TITLES PROGRESSION ROSTER
@@ -775,6 +901,22 @@
       });
     }
 
+    const invPurchases = (trackerState && trackerState.inventory && Array.isArray(trackerState.inventory.purchases)) ? trackerState.inventory.purchases : [];
+    invPurchases.forEach((p, idx) => {
+      const pDate = (p.timestamp || new Date().toISOString()).slice(0, 10);
+      records.push({
+        id: p.id || `shop-${idx}`,
+        date: pDate,
+        day: "Shop",
+        type: "shop_purchase",
+        trophies: -Math.abs(Number(p.price) || 0),
+        source: `Purchased "${p.name}" from Trophy Shop`,
+        quote: `Added to Inventory (${p.rarity || 'RARE'} · ${(p.category || 'item').toUpperCase()})`,
+        author: "TROPHY SHOP",
+        timestamp: p.timestamp || new Date().toISOString()
+      });
+    });
+
     records.sort((a, b) => new Date(b.timestamp || b.date).getTime() - new Date(a.timestamp || a.date).getTime());
     return records;
   }
@@ -860,7 +1002,9 @@
       if (t.type === "received") netTransfers += (Number(t.amount) || 0);
       else if (t.type === "sent") netTransfers -= (Number(t.amount) || 0);
     }
-    const minLegitimate = Math.max(0, ledgerTotal + netTransfers);
+    const shopPurchases = (typeof trackerState !== "undefined" && trackerState?.inventory && Array.isArray(trackerState.inventory.purchases)) ? trackerState.inventory.purchases : [];
+    const shopSpent = shopPurchases.reduce((acc, p) => acc + (Number(p.price) || 0), 0);
+    const minLegitimate = Math.max(0, ledgerTotal + netTransfers - shopSpent);
 
     const direct = (typeof trackerState !== "undefined" && trackerState && trackerState.trophies != null && !isNaN(trackerState.trophies))
       ? Number(trackerState.trophies)
@@ -876,6 +1020,8 @@
   function updateTrophyDisplay() {
     const count = calculateTotalTrophies();
     const progress = getTitleProgress(count);
+    const cos = getEquippedUserCosmetics();
+    const activeTitleDisplay = cos.titleText ? `✨ ${cos.titleText}` : `${progress.current.icon} ${progress.current.title}`;
     const userBadge = $("#userTrophyCount");
     if (userBadge) userBadge.textContent = count;
     const profileBadge = $("#profileTrophyCount");
@@ -884,13 +1030,15 @@
     if (historyBadge) historyBadge.textContent = count;
     const vaultHero = $("#vaultHeroBalance");
     if (vaultHero) vaultHero.textContent = count;
+    const shopHero = $("#shopTrophyBalance");
+    if (shopHero) shopHero.textContent = `${count} 🏆`;
     if ($("#userTrophyBadge")) {
-      $("#userTrophyBadge").title = `${count} Trophies · Current Title: ${progress.current.icon} ${progress.current.title}`;
+      $("#userTrophyBadge").title = `${count} Trophies · Active Title: ${activeTitleDisplay}`;
     }
   }
 
   function trackerStorageKey() { return `daily-grind-tracker:${user().email.toLowerCase()}`; }
-  function freshTrackerState() { return { dailyTasks: {}, goals: [], notes: [], journal: [], rewards: {}, quizRewards: [], quizDailyUsage: null, trophies: 0, trophyTransfers: [], mysteryBox: { lastOpenedDate: null, streak: 0, totalOpened: 0, history: [] }, lastActiveDate: localDateKey(), recentPenalty: null, songBaseOffset: null }; }
+  function freshTrackerState() { return { dailyTasks: {}, goals: [], notes: [], journal: [], rewards: {}, quizRewards: [], quizDailyUsage: null, trophies: 0, trophyTransfers: [], mysteryBox: { lastOpenedDate: null, streak: 0, totalOpened: 0, history: [] }, inventory: { items: [], purchases: [], equipped: { character: null, title: null, aura: null }, activeLuckBoost: false }, lastActiveDate: localDateKey(), recentPenalty: null, songBaseOffset: null }; }
 
   function checkLocalInactivity(state) {
     if (!state) return state;
@@ -914,7 +1062,10 @@
         if (t.type === "received") netTransfers += (Number(t.amount) || 0);
         else if (t.type === "sent") netTransfers -= (Number(t.amount) || 0);
       }
-      const minLegitimate = Math.max(0, computedTrophies + netTransfers);
+      const savedInv = saved?.inventory || { items: [], purchases: [], equipped: { character: null, title: null, aura: null }, activeLuckBoost: false };
+      const shopPurchases = Array.isArray(savedInv.purchases) ? savedInv.purchases : [];
+      const shopSpent = shopPurchases.reduce((acc, p) => acc + (Number(p.price) || 0), 0);
+      const minLegitimate = Math.max(0, computedTrophies + netTransfers - shopSpent);
 
       const stored = (saved?.trophies != null && !isNaN(saved.trophies)) ? Number(saved.trophies) : 0;
       const finalTrophies = Math.max(stored, minLegitimate);
@@ -929,6 +1080,7 @@
         trophies: finalTrophies,
         trophyTransfers: transfers,
         mysteryBox: saved?.mysteryBox || { lastOpenedDate: null, streak: 0, totalOpened: 0, history: [] },
+        inventory: savedInv,
         lastActiveDate: localDateKey(),
         recentPenalty: null
       };
@@ -1017,6 +1169,9 @@
           if (data.state.mysteryBox) {
             trackerState.mysteryBox = data.state.mysteryBox;
           }
+          if (data.state.inventory) {
+            trackerState.inventory = data.state.inventory;
+          }
           if (data.state.quizDailyUsage) {
             const today = localDateKey();
             if (data.state.quizDailyUsage.date === today) {
@@ -1032,6 +1187,10 @@
           renderChart();
           refreshMetrics();
           updateTrophyDisplay();
+          applyProfile();
+          if (currentView === "inventory" || currentView === "shop") {
+            renderSecondaryView(currentView);
+          }
         }
       }
     } catch {}
@@ -1050,14 +1209,38 @@
 
   function applyProfile() {
     const profile = user();
+    const cos = getEquippedUserCosmetics();
+    const auraClasses = ["has-aura-aura_cyber", "has-aura-aura_crimson", "has-aura-aura_golden", "has-aura-aura_void"];
+
     $$('[data-profile-name]').forEach((node) => { node.textContent = node.tagName === "SPAN" && node.closest(".sidebar-quote") ? profile.name.toUpperCase() : profile.name; });
     $$('[data-avatar]').forEach((node) => {
+      node.classList.remove(...auraClasses);
+      if (cos.aura) node.classList.add(`has-aura-${cos.aura}`);
       if (profile && profile.avatarUrl) {
         node.innerHTML = `<img src="${escapeHtml(profile.avatarUrl)}" alt="${escapeHtml(profile.name)}" class="topbar-avatar-img" />`;
+      } else if (cos.character) {
+        node.innerHTML = renderAnimeArtworkSvg(cos.character.itemId, 28);
       } else {
         node.textContent = initials(profile ? profile.name : "Grinder");
       }
     });
+    const profBtn = $("#profileButton");
+    if (profBtn) {
+      profBtn.classList.remove(...auraClasses);
+      if (cos.aura) profBtn.classList.add(`has-aura-${cos.aura}`);
+      let companionEl = profBtn.querySelector(".profile-equipped-companion");
+      if (cos.character) {
+        if (!companionEl) {
+          companionEl = document.createElement("span");
+          companionEl.className = "profile-equipped-companion";
+          profBtn.insertBefore(companionEl, profBtn.querySelector(".chevron"));
+        }
+        companionEl.title = `Equipped Companion: ${cos.character.name}`;
+        companionEl.textContent = cos.character.icon;
+      } else if (companionEl) {
+        companionEl.remove();
+      }
+    }
     $$('[data-profile-email]').forEach((node) => { node.textContent = profile ? profile.email : ""; });
   }
 
@@ -1351,15 +1534,15 @@
     if ($("#rewardEyebrow")) $("#rewardEyebrow").textContent = `QUEST DAY ${dayNum} CONQUERED · 100% COMPLETE`;
     if ($("#rewardTrophiesEarned")) {
       if (isDailyConsistent) {
-        $("#rewardTrophiesEarned").innerHTML = `+5 Trophies Added to Vault!<br /><span class="reward-consistency-tag">⚡ DAILY CONSISTENCY MASTER REWARD (MAX 5 🏆)</span>`;
+        $("#rewardTrophiesEarned").innerHTML = `+5 Trophies Added to Inventory!<br /><span class="reward-consistency-tag">⚡ DAILY CONSISTENCY MASTER REWARD (MAX 5 🏆)</span>`;
       } else {
-        $("#rewardTrophiesEarned").innerHTML = `+${earnedTrophies} Trophies Added to Vault!<br /><span class="reward-random-tag">🎲 DAILY REWARD (+${earnedTrophies} 🏆) · STAY CONSISTENT TOMORROW FOR 5 🏆</span>`;
+        $("#rewardTrophiesEarned").innerHTML = `+${earnedTrophies} Trophies Added to Inventory!<br /><span class="reward-random-tag">🎲 DAILY REWARD (+${earnedTrophies} 🏆) · STAY CONSISTENT TOMORROW FOR 5 🏆</span>`;
       }
     }
     if ($("#rewardTotalTrophies")) {
       $("#rewardTotalTrophies").textContent = isDailyConsistent
-        ? `Streak honored! You now have ${totalTrophies} Trophies in your vault.`
-        : `Stay consistent tomorrow to earn the maximum 5 trophies! Vault balance: ${totalTrophies} 🏆`;
+        ? `Streak honored! You now have ${totalTrophies} Trophies in your inventory.`
+        : `Stay consistent tomorrow to earn the maximum 5 trophies! Inventory balance: ${totalTrophies} 🏆`;
     }
 
     modal.showModal();
@@ -1953,7 +2136,7 @@
   function showLeaderboardLiveAlert(notice) {
     const ticker = $("#leaderboardLiveTicker");
     const safeName = escapeHtml(notice.name || "A grinder");
-    const text = `⚡ Real-Time Trophy Update: <strong>${safeName}</strong> earned trophies! Vault balance: <strong>${notice.trophies} 🏆</strong>`;
+    const text = `⚡ Real-Time Trophy Update: <strong>${safeName}</strong> updated trophies! Balance: <strong>${notice.trophies} 🏆</strong>`;
     if (ticker) {
       ticker.innerHTML = text;
       ticker.hidden = false;
@@ -2037,9 +2220,10 @@
     const secondary = $("#secondaryView");
     const metrics = trackerMetrics();
     const pageMeta = {
-      vault: ["Trophy Vault & Titles", "Your disciplined achievements, hard-earned titles, and daily trophy ledger.", "🏆"],
+      inventory: ["Inventory & Trophy Loadout", "Your owned anime characters, custom titles, profile auras, mystery box & trophy ledger.", "🎒"],
+      shop: ["Trophy Shop", "Spend your hard-earned trophies on Anime Characters, Custom Titles, Animated Auras & Boosters.", "🛍️"],
       mailbox: ["Trophy Mailbox & Transfer Logs", "Real-time records of all trophies you received from friends and gifted to others.", "📬"],
-      quiz: ["Skill Quiz Arena", "Test your knowledge in Data Science, Web Dev, and AI/ML with 2-minute timed questions & earn vault trophies.", "⚡"],
+      quiz: ["Skill Quiz Arena", "Test your knowledge in Data Science, Web Dev, and AI/ML with 2-minute timed questions & earn trophies.", "⚡"],
       leaderboard: ["Global Live Leaderboard", "Real-time rankings of disciplined grinders worldwide. Compete, complete daily tasks, earn trophies, and climb to #1.", "🏅"],
       habits: ["Daily habits", "Small actions repeated become your system.", "◌"],
       goals: ["Your goals", "Three focused goals. One stronger version of you.", "⌁"],
@@ -2055,12 +2239,79 @@
     const [title, subtitle, icon] = pageMeta;
     let content = "";
 
-    if (view === "vault") {
+    if (view === "inventory") {
       const totalTrophies = calculateTotalTrophies();
       const progressInfo = getTitleProgress(totalTrophies);
       const ledger = getTrophyLedger();
       const totalEarned = ledger.filter(r => r.type === "reward").reduce((acc, r) => acc + Math.abs(r.trophies), 0);
-      const totalPenalties = ledger.filter(r => r.type === "penalty").reduce((acc, r) => acc + Math.abs(r.trophies), 0);
+      const inv = getUserInventory();
+      const cos = getEquippedUserCosmetics();
+      const catalogList = getShopCatalogList();
+
+      const filteredOwned = invActiveCategory === "all"
+        ? inv.items
+        : inv.items.filter(i => {
+            if (invActiveCategory === "booster_relic") return i.category === "booster" || i.category === "relic";
+            return i.category === invActiveCategory;
+          });
+
+      const ownedCardsHtml = filteredOwned.length ? filteredOwned.map((item) => {
+        const catMeta = catalogList.find(c => c.id === item.itemId) || {};
+        const mergedItem = { ...catMeta, ...item };
+        const isEquipped =
+          (item.category === "character" && inv.equipped.character === item.itemId) ||
+          (item.category === "title" && inv.equipped.title === item.uid) ||
+          (item.category === "aura" && inv.equipped.aura === item.itemId);
+        const rarityClass = `rarity-${(item.rarity || "RARE").toLowerCase()}`;
+
+        let actionHtml = "";
+        if (item.category === "character" || item.category === "title" || item.category === "aura") {
+          if (isEquipped) {
+            actionHtml = `<button type="button" class="inv-action-btn is-equipped" data-inv-unequip="${item.category}">✓ Equipped (Unequip)</button>`;
+          } else {
+            actionHtml = `<button type="button" class="inv-action-btn" data-inv-equip="${escapeHtml(item.uid || item.itemId)}">⚡ Equip Now</button>`;
+          }
+        } else if (item.itemId === "boost_luck") {
+          if (inv.activeLuckBoost) {
+            actionHtml = `<span class="inv-active-status-pill">🍀 ACTIVE FOR NEXT BOX!</span>`;
+          } else {
+            actionHtml = `<button type="button" class="inv-action-btn is-booster" data-inv-use="${item.itemId}">🍀 Activate Elixir (x${item.qty || 1})</button>`;
+          }
+        } else if (item.itemId === "boost_shield") {
+          actionHtml = `<span class="inv-active-status-pill">🛡️ Guarding Inventory (x${item.qty || 1})</span>`;
+        } else {
+          actionHtml = `<span class="inv-active-status-pill">🏛️ Vault Display Relic</span>`;
+        }
+
+        return `
+          <article class="inv-item-card ${rarityClass} ${isEquipped ? 'is-currently-equipped' : ''}">
+            <div class="inv-card-top">
+              <span class="shop-rarity-badge ${rarityClass}">${escapeHtml(item.rarity || 'RARE')}</span>
+              ${item.qty > 1 ? `<span class="inv-qty-pill">x${item.qty}</span>` : ''}
+            </div>
+            <div class="inv-card-visual">
+              ${renderShopItemVisual(mergedItem, 68)}
+            </div>
+            <div class="inv-card-info">
+              <h3>${escapeHtml(item.customText || item.name)}</h3>
+              <small>${escapeHtml(mergedItem.subtitle || (item.category || '').toUpperCase())}</small>
+              <p class="inv-bought-meta">Purchased for ${item.pricePaid || catMeta.price || 0} 🏆</p>
+            </div>
+            <div class="inv-card-actions">
+              ${actionHtml}
+            </div>
+          </article>
+        `;
+      }).join("") : `
+        <div class="empty-collection inv-empty-box" style="grid-column: 1 / -1;">
+          <span>🎒</span>
+          <h3>${inv.items.length === 0 ? "Your Inventory is Empty Yet" : "No Items in This Category"}</h3>
+          <p>Spend your hard-earned trophies in the <b>Trophy Shop</b> to unlock Anime Characters, Custom Titles, Animated Auras, and Relics!</p>
+          <button type="button" class="button button-accent" data-page-action="shop" style="margin-top:10px; padding:10px 20px; font-weight:800; cursor:pointer;">
+            🛍️ Explore Trophy Shop →
+          </button>
+        </div>
+      `;
 
       const unlockedCardsHtml = progressInfo.unlocked.length ? progressInfo.unlocked.map((item) => `
         <article class="title-card title-card-unlocked">
@@ -2070,7 +2321,7 @@
               <span class="title-tier-badge">${item.tier} · ${item.trophies} Trophies</span>
               <h3>${escapeHtml(item.title)}</h3>
             </div>
-            ${item.id === progressInfo.current.id ? '<span class="title-active-badge">EQUIPPED RANK</span>' : '<span class="title-achieved-badge">UNLOCKED ✓</span>'}
+            ${item.id === progressInfo.current.id ? '<span class="title-active-badge">RANK UNLOCKED</span>' : '<span class="title-achieved-badge">UNLOCKED ✓</span>'}
           </div>
           <p class="title-energy">“${escapeHtml(item.energy)}”</p>
           <div class="title-honor-seal">
@@ -2106,17 +2357,17 @@
       }).join("");
 
       const ledgerRowsHtml = ledger.length ? ledger.map((rec) => {
-        const isReward = rec.type === "reward";
         const isPenalty = rec.type === "penalty";
         const isTransferSent = rec.type === "transfer_sent";
         const isTransferReceived = rec.type === "transfer_received";
+        const isShopPurchase = rec.type === "shop_purchase";
         const formattedDate = formatDate(rec.date);
 
         let itemClass = "is-reward";
         let tagClass = "tag-reward";
         let tagText = "🏆 QUEST CONQUERED";
         let amountClass = "amount-plus";
-        let subtext = "Added to Vault";
+        let subtext = "Added to Inventory";
 
         if (isPenalty) {
           itemClass = "is-penalty";
@@ -2124,6 +2375,12 @@
           tagText = "⚠️ INACTIVITY PENALTY";
           amountClass = "amount-minus";
           subtext = "Deducted";
+        } else if (isShopPurchase) {
+          itemClass = "is-transfer-sent";
+          tagClass = "tag-shop";
+          tagText = "🛍️ SHOP PURCHASE";
+          amountClass = "amount-minus";
+          subtext = "Stored in Inventory";
         } else if (isTransferSent) {
           itemClass = "is-transfer-sent";
           tagClass = "tag-sent";
@@ -2142,7 +2399,7 @@
           <div class="vault-ledger-item ${itemClass}">
             <div class="ledger-col-date">
               <strong>${escapeHtml(formattedDate)}</strong>
-              <small>${rec.day !== "—" ? (rec.day === "Transfer" ? "Peer Gift" : `Quest Day ${rec.day}`) : "Account Audit"}</small>
+              <small>${rec.day !== "—" ? (rec.day === "Transfer" ? "Peer Gift" : (rec.day === "Shop" ? "Trophy Shop" : `Quest Day ${rec.day}`)) : "Account Audit"}</small>
             </div>
             <div class="ledger-col-source">
               <span class="ledger-source-tag ${tagClass}">
@@ -2163,7 +2420,7 @@
         <div class="empty-collection">
           <span>📜</span>
           <h3>No Trophy Activity Logged Yet</h3>
-          <p>Conquer 100% of today's tasks to earn your first day reward and deposit trophies into your vault.</p>
+          <p>Conquer 100% of today's tasks to earn your first day reward and deposit trophies into your inventory.</p>
         </div>
       `;
 
@@ -2183,7 +2440,11 @@
       let mbTierName = "STARTER ✦";
       let mbLuckPercent = 25;
       let mbLuckMultiplier = "1.0x (1 — 50 🏆 Chance)";
-      if (mbStreak >= 8) {
+      if (inv.activeLuckBoost) {
+        mbTierName = "🍀 2x LUCK ELIXIR ACTIVE!";
+        mbLuckPercent = 100;
+        mbLuckMultiplier = "ELIXIR BOOST (Guaranteed Rare / Epic / 50% Jackpot)";
+      } else if (mbStreak >= 8) {
         mbTierName = "RELENTLESS MASTER 👑";
         mbLuckPercent = 95;
         mbLuckMultiplier = "3.5x Luck (High Epic & Jackpot Odds)";
@@ -2201,43 +2462,88 @@
 
       content = `
         <div class="vault-layout">
-          <!-- Vault Hero Banner -->
-          <div class="vault-hero">
+          <!-- Inventory Hero Banner -->
+          <div class="vault-hero ${cos.aura ? `has-aura-${cos.aura}` : ''}">
             <div class="vault-hero-main">
               <div class="vault-emblem-cluster">
                 <div class="vault-emblem-glow"></div>
-                <div class="vault-trophy-symbol">🏆</div>
-              </div>
-              <div class="vault-hero-info">
-                <span class="eyebrow">SANCTUM OF DISCIPLINE · 751-DAY QUEST</span>
-                <h2>Your Trophy Vault &<br /><em>Disciplined Titles.</em></h2>
-                <p>Every trophy in this vault represents an unbroken day of executed promises.</p>
-                <div class="vault-rank-pill">
-                  <span class="rank-label">CURRENT TITLE:</span>
-                  <strong class="rank-name">${progressInfo.current.icon} ${escapeHtml(progressInfo.current.title)}</strong>
-                  <span class="rank-tier">(${progressInfo.current.tier})</span>
+                <div class="vault-trophy-symbol">
+                  ${cos.character ? renderAnimeArtworkSvg(cos.character.itemId, 68) : '🎒'}
                 </div>
               </div>
+              <div class="vault-hero-info">
+                <span class="eyebrow">PERSONAL INVENTORY & TROPHY LOADOUT</span>
+                <h2>Your Inventory &<br /><em>Equipped Loadout.</em></h2>
+                <p>Manage your Trophies, Anime Companions, Custom Titles, Profile Auras & Relics.</p>
+                <div class="inv-equipped-pills-row">
+                  <div class="vault-rank-pill">
+                    <span class="rank-label">TITLE:</span>
+                    <strong class="rank-name">${cos.titleText ? `✨ ${escapeHtml(cos.titleText)}` : `${progressInfo.current.icon} ${escapeHtml(progressInfo.current.title)}`}</strong>
+                  </div>
+                  ${cos.character ? `
+                    <div class="vault-rank-pill" style="border-color:rgba(168,85,247,0.45);">
+                      <span class="rank-label">COMPANION:</span>
+                      <strong class="rank-name" style="color:#d8b4fe;">${cos.character.icon} ${escapeHtml(cos.character.name)}</strong>
+                    </div>
+                  ` : ''}
+                  ${cos.aura ? `
+                    <div class="vault-rank-pill" style="border-color:rgba(56,189,248,0.45);">
+                      <span class="rank-label">AURA:</span>
+                      <strong class="rank-name" style="color:#7dd3fc;">💫 Active</strong>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+              <button type="button" class="shop-cta-hero-btn" data-page-action="shop">
+                <span>🛍️ Visit Trophy Shop</span>
+                <small>Buy Anime, Titles & Auras →</small>
+              </button>
             </div>
 
-            <!-- Vault Stat Pills -->
+            <!-- Inventory Stat Pills -->
             <div class="vault-stats-grid">
               <div class="vault-stat-box">
                 <strong id="vaultHeroBalance">${totalTrophies}</strong>
-                <span>VAULT TROPHIES</span>
+                <span>TROPHIES AVAILABLE</span>
+              </div>
+              <div class="vault-stat-box">
+                <strong>${inv.items.length}</strong>
+                <span>OWNED GEAR</span>
               </div>
               <div class="vault-stat-box">
                 <strong>${progressInfo.unlockedCount}<i>/${progressInfo.totalCount}</i></strong>
-                <span>TITLES OBTAINED</span>
+                <span>RANK TITLES</span>
               </div>
               <div class="vault-stat-box">
                 <strong style="color:#2ecc71;">+${totalEarned}</strong>
-                <span>TOTAL REWARDED</span>
+                <span>QUEST EARNED</span>
               </div>
-              <div class="vault-stat-box">
-                <strong style="color:${totalPenalties > 0 ? '#ff5252' : '#8899aa'};">-${totalPenalties}</strong>
-                <span>PENALTY DEDUCTIONS</span>
+            </div>
+          </div>
+
+          <!-- Owned Shop Collectibles & Loadout Grid -->
+          <div class="vault-section-wrap inv-owned-section">
+            <div class="vault-section-title" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px;">
+              <div>
+                <span class="eyebrow" style="color:#f472b6;">PURCHASED FROM TROPHY SHOP</span>
+                <h2>My Inventory Collectibles <em>(${inv.items.length})</em></h2>
+                <p>Equip Anime Characters, Custom Titles & Profile Auras to flex across your Profile and Live Leaderboard.</p>
               </div>
+              <button type="button" class="button button-accent" data-page-action="shop" style="padding:9px 16px; font-weight:800; cursor:pointer;">
+                🛍️ Buy More Items →
+              </button>
+            </div>
+
+            <div class="shop-filter-tabs">
+              <button type="button" class="shop-filter-tab ${invActiveCategory === 'all' ? 'is-active' : ''}" data-inv-cat="all">✨ All (${inv.items.length})</button>
+              <button type="button" class="shop-filter-tab ${invActiveCategory === 'character' ? 'is-active' : ''}" data-inv-cat="character">🎌 Anime Characters</button>
+              <button type="button" class="shop-filter-tab ${invActiveCategory === 'title' ? 'is-active' : ''}" data-inv-cat="title">👑 Custom Titles</button>
+              <button type="button" class="shop-filter-tab ${invActiveCategory === 'aura' ? 'is-active' : ''}" data-inv-cat="aura">💫 Auras</button>
+              <button type="button" class="shop-filter-tab ${invActiveCategory === 'booster_relic' ? 'is-active' : ''}" data-inv-cat="booster_relic">⚡ Boosters & Relics</button>
+            </div>
+
+            <div class="inv-items-grid">
+              ${ownedCardsHtml}
             </div>
           </div>
 
@@ -2295,7 +2601,7 @@
               <div>
                 <span class="eyebrow" style="color:#ffd54f;">GRIND BROTHERHOOD & SISTERHOOD</span>
                 <h3 style="margin:2px 0 4px; font-size:18px;">Gift Trophies to Another Grinder</h3>
-                <p style="margin:0; font-size:12.5px; color:#a6b9d0;">Send trophies from your vault to Siya or any fellow grinder to keep their fire burning.</p>
+                <p style="margin:0; font-size:12.5px; color:#a6b9d0;">Send trophies from your inventory to Siya or any fellow grinder to keep their fire burning.</p>
               </div>
             </div>
             <button type="button" class="button button-accent" id="vaultOpenSendModalBtn" style="white-space:nowrap; padding:10px 18px; font-weight:800; cursor:pointer;">
@@ -2341,8 +2647,8 @@
             <div class="vault-section-title">
               <div>
                 <span class="eyebrow">HARDWORK & DISCIPLINE HONORS</span>
-                <h2>Obtained Titles <em>(${progressInfo.unlockedCount} / ${progressInfo.totalCount})</em></h2>
-                <p>Prestigious titles permanently etched in your discipline ledger.</p>
+                <h2>Obtained Rank Titles <em>(${progressInfo.unlockedCount} / ${progressInfo.totalCount})</em></h2>
+                <p>Prestigious rank milestones etched in your discipline ledger.</p>
               </div>
             </div>
             <div class="vault-titles-grid">
@@ -2366,18 +2672,130 @@
             </div>
           ` : ''}
 
-          <!-- Daily Trophy History Ledger ("kab kha se kitne trophie mile daily usko") -->
+          <!-- Daily Trophy History Ledger -->
           <div class="vault-section-wrap">
             <div class="vault-section-title">
               <div>
                 <span class="eyebrow">AUDITABLE TRANSACTION LOG</span>
                 <h2>Daily Trophy History Ledger</h2>
-                <p>Complete historical breakdown of when, where, and how many trophies were deposited or penalized.</p>
+                <p>Complete breakdown of earned rewards, peer transfers, and Trophy Shop purchases.</p>
               </div>
             </div>
             <div class="vault-ledger-container">
               ${ledgerRowsHtml}
             </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (view === "shop") {
+      const totalTrophies = calculateTotalTrophies();
+      const inv = getUserInventory();
+      const catalog = getShopCatalogList();
+
+      if (!shopCatalogCache && typeof auth.getShopCatalog === "function") {
+        auth.getShopCatalog().then(res => {
+          if (res && res.success && Array.isArray(res.catalog)) {
+            shopCatalogCache = res.catalog;
+          }
+        }).catch(() => {});
+      }
+
+      const filteredShop = shopActiveCategory === "all"
+        ? catalog
+        : catalog.filter(item => {
+            if (shopActiveCategory === "booster_relic") return item.category === "booster" || item.category === "relic";
+            return item.category === shopActiveCategory;
+          });
+
+      const shopCardsHtml = filteredShop.map((item) => {
+        const ownedEntry = inv.items.find(i => i.itemId === item.id);
+        const isOwnedNonRepeatable = !item.repeatable && !!ownedEntry;
+        const canAfford = totalTrophies >= item.price;
+        const shortfall = Math.max(0, item.price - totalTrophies);
+        const rarityClass = `rarity-${(item.rarity || 'RARE').toLowerCase()}`;
+
+        let btnHtml = "";
+        if (isOwnedNonRepeatable) {
+          btnHtml = `
+            <button type="button" class="shop-buy-btn is-owned" data-page-action="inventory">
+              <span>✓ Owned · View in Inventory</span>
+            </button>
+          `;
+        } else if (item.customizable) {
+          btnHtml = canAfford
+            ? `<button type="button" class="shop-buy-btn is-forge" data-shop-buy="${item.id}"><span>✍️ Forge & Buy · ${item.price} 🏆</span></button>`
+            : `<button type="button" class="shop-buy-btn is-locked" disabled><span>🔒 Need ${shortfall} more 🏆 (${item.price} 🏆)</span></button>`;
+        } else if (canAfford) {
+          btnHtml = `
+            <button type="button" class="shop-buy-btn" data-shop-buy="${item.id}">
+              <span>Buy Now · ${item.price} 🏆</span>
+            </button>
+          `;
+        } else {
+          btnHtml = `
+            <button type="button" class="shop-buy-btn is-locked" disabled>
+              <span>🔒 Need ${shortfall} more 🏆</span>
+            </button>
+          `;
+        }
+
+        return `
+          <article class="shop-item-card ${rarityClass} ${isOwnedNonRepeatable ? 'is-owned-card' : ''}">
+            <div class="shop-card-header">
+              <span class="shop-rarity-badge ${rarityClass}">${escapeHtml(item.rarity)}</span>
+              <span class="shop-price-pill ${canAfford ? '' : 'too-expensive'}">${item.price} 🏆</span>
+            </div>
+            <div class="shop-card-visual">
+              ${renderShopItemVisual(item, 76)}
+              ${ownedEntry && ownedEntry.qty >= 1 && item.repeatable ? `<span class="shop-owned-qty-tag">Owned: x${ownedEntry.qty}</span>` : ''}
+            </div>
+            <div class="shop-card-body">
+              <span class="shop-cat-eyebrow">${item.category === 'character' ? '🎌 ANIME CHARACTER' : item.category === 'title' ? '👑 CUSTOM TITLE' : item.category === 'aura' ? '💫 PROFILE AURA' : item.category === 'booster' ? '⚡ POWER BOOSTER' : '🏛️ RELIC'}</span>
+              <h3>${escapeHtml(item.name)}</h3>
+              <small class="shop-card-sub">${escapeHtml(item.subtitle || '')}</small>
+              <p>${escapeHtml(item.description)}</p>
+            </div>
+            <div class="shop-card-footer">
+              ${btnHtml}
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      content = `
+        <div class="shop-layout">
+          <div class="shop-hero-banner">
+            <div class="shop-hero-left">
+              <div class="shop-hero-icon">🛍️</div>
+              <div>
+                <span class="eyebrow" style="color:#ffd54f;">GRINDER BLACK MARKET & ARMORY</span>
+                <h2>Trophy Shop</h2>
+                <p>Spend your hard-earned trophies on Anime Characters, Custom Titles, Animated Name Auras & Boosters. Everything purchased goes directly into your <b>Inventory</b>!</p>
+              </div>
+            </div>
+            <div class="shop-hero-right">
+              <div class="shop-balance-pill">
+                <small>YOUR TROPHY BALANCE</small>
+                <strong id="shopTrophyBalance">${totalTrophies} 🏆</strong>
+              </div>
+              <button type="button" class="button button-accent" data-page-action="inventory" style="padding:10px 18px; font-weight:800; cursor:pointer;">
+                <span>🎒 Open Inventory (${inv.items.length}) →</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="shop-filter-tabs">
+            <button type="button" class="shop-filter-tab ${shopActiveCategory === 'all' ? 'is-active' : ''}" data-shop-cat="all">✨ All Items (${catalog.length})</button>
+            <button type="button" class="shop-filter-tab ${shopActiveCategory === 'character' ? 'is-active' : ''}" data-shop-cat="character">🎌 Anime Characters</button>
+            <button type="button" class="shop-filter-tab ${shopActiveCategory === 'title' ? 'is-active' : ''}" data-shop-cat="title">👑 Custom Titles</button>
+            <button type="button" class="shop-filter-tab ${shopActiveCategory === 'aura' ? 'is-active' : ''}" data-shop-cat="aura">💫 Auras & Frames</button>
+            <button type="button" class="shop-filter-tab ${shopActiveCategory === 'booster_relic' ? 'is-active' : ''}" data-shop-cat="booster_relic">⚡ Boosters & Relics</button>
+          </div>
+
+          <div class="shop-items-grid">
+            ${shopCardsHtml}
           </div>
         </div>
       `;
@@ -2634,19 +3052,19 @@
                   <span class="trophy-award-icon">${rep.trophies === 7 ? '👑' : (rep.trophies === 3 ? '⚔️' : '🌱')}</span>
                   <div>
                     <h3>${rep.trophies === 7 
-                      ? 'FLAWLESS 10/10! +7 VAULT TROPHIES AWARDED' 
+                      ? 'FLAWLESS 10/10! +7 TROPHIES AWARDED' 
                       : (rep.trophies === 3 
-                        ? 'DISCIPLINED VICTORY! +3 VAULT TROPHIES AWARDED' 
+                        ? 'DISCIPLINED VICTORY! +3 TROPHIES AWARDED' 
                         : 'CHALLENGER IN TRAINING · 0 TROPHIES')}</h3>
                     <p>${rep.trophies === 7 
-                      ? 'Incredible mastery! You scored 10 out of 10. Maximum +7 Trophies deposited directly into your Vault.' 
+                      ? 'Incredible mastery! You scored 10 out of 10. Maximum +7 Trophies deposited directly into your Inventory.' 
                       : (rep.trophies === 3 
-                        ? `Great work! You scored ${rep.score}/10 (5 or more correct). +3 Trophies deposited directly into your Vault.` 
+                        ? `Great work! You scored ${rep.score}/10 (5 or more correct). +3 Trophies deposited directly into your Inventory.` 
                         : `You scored ${rep.score}/10. You need at least 5 correct to earn 3 Trophies, or all 10 to earn 7 Trophies.`)}</p>
                   </div>
                 </div>
                 <div class="trophy-award-pill">
-                  <span>🏆 Vault Deposit:</span>
+                  <span>🏆 Inventory Deposit:</span>
                   <strong>+${rep.trophies} TROPHIES</strong>
                 </div>
               </div>
@@ -2667,7 +3085,7 @@
                   </div>
                 `}
                 <button class="primary-button" id="quizViewVaultBtn" type="button" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); color:#cbd5e1; font-weight:700; padding:12px 24px; border-radius:24px; cursor:pointer;">
-                  View in Trophy Vault (${totalTrophies} 🏆) →
+                  View in Inventory (${totalTrophies} 🏆) →
                 </button>
               </div>
             </div>
@@ -2714,7 +3132,7 @@
               <div class="quiz-hero-top">
                 <div class="quiz-hero-title">
                   <span class="eyebrow" style="color:#ffc107;">SKILL ARENA · MULTI-DOMAIN KNOWLEDGE COMBAT</span>
-                  <h2>Test Your Mastery.<br /><em>Earn Vault Trophies.</em></h2>
+                  <h2>Test Your Mastery.<br /><em>Earn Trophies.</em></h2>
                   <p>Choose your domain, select your topic, pick your difficulty tier, and conquer 10 timed technical challenges.</p>
                   <div class="quiz-daily-energy-pill">
                     <span>⚡ Daily Arena Energy:</span>
@@ -2722,7 +3140,7 @@
                   </div>
                 </div>
                 <div class="quiz-hero-vault-badge">
-                  <span>🏆 Vault Balance:</span>
+                  <span>🏆 Trophy Balance:</span>
                   <strong id="quizVaultBalance">${totalTrophies}</strong>
                 </div>
               </div>
@@ -3302,15 +3720,18 @@
         }
         const isCurrent = user.isCurrentUser;
         const initial = (user.name || "G").charAt(0).toUpperCase();
+        const charHtml = user.equippedCharacter ? renderAnimeArtworkSvg(user.equippedCharacter.itemId, 46) : initial;
+        const auraCls = user.equippedAura ? `has-aura-${user.equippedAura}` : "";
         return `
-          <div class="podium-card podium-${modifier} ${isCurrent ? 'is-self' : ''}">
+          <div class="podium-card podium-${modifier} ${isCurrent ? 'is-self' : ''} ${auraCls}">
             <div class="podium-rank-crown">${rankNum === 1 ? '👑' : (rankNum === 2 ? '🥈' : '🥉')}</div>
-            <div class="podium-avatar">${initial}</div>
+            <div class="podium-avatar ${auraCls}">${charHtml}</div>
             <h3 class="podium-name top3-shine-name rank-${rankNum}-shine">
               <span class="shine-text">${escapeHtml(user.name)}</span>
               ${isCurrent ? ' <span class="self-tag">(You)</span>' : ''}
               <span class="shine-sparkle">✨</span>
             </h3>
+            ${user.equippedTitle ? `<span class="lb-custom-title-pill">✦ ${escapeHtml(user.equippedTitle)}</span>` : ''}
             <p class="podium-email">${user.emailMasked}</p>
             <div class="podium-trophies">${user.trophies} <span>🏆</span></div>
             <div class="podium-pedestal">
@@ -3329,23 +3750,28 @@
         const isTop3 = rankNum >= 1 && rankNum <= 3;
         const top3Class = isTop3 ? `top3-shine-name rank-${rankNum}-shine` : "";
         const rankRowClass = isTop3 ? `is-top-3 rank-row-${rankNum}` : "";
+        const auraCls = u.equippedAura ? `has-aura-${u.equippedAura}` : "";
+        const avatarInner = u.equippedCharacter ? renderAnimeArtworkSvg(u.equippedCharacter.itemId, 38) : initial;
 
         return `
-          <div class="leaderboard-row ${isSelf ? 'is-self' : ''} ${rankRowClass}">
+          <div class="leaderboard-row ${isSelf ? 'is-self' : ''} ${rankRowClass} ${auraCls}">
             <div class="lb-rank-col">
               <span class="lb-rank-badge ${isTop3 ? `lb-rank-badge-top3 badge-rank-${rankNum}` : ''}">
                 ${rankNum === 1 ? '👑 #1' : (rankNum === 2 ? '🥈 #2' : (rankNum === 3 ? '🥉 #3' : `#${u.rank}`))}
               </span>
             </div>
             <div class="lb-user-col">
-              <div class="lb-avatar ${isTop3 ? `lb-avatar-top3 avatar-rank-${rankNum}` : ''}">${initial}</div>
+              <div class="lb-avatar ${isTop3 ? `lb-avatar-top3 avatar-rank-${rankNum}` : ''} ${auraCls}">${avatarInner}</div>
               <div class="lb-user-info">
                 <strong class="${top3Class}">
                   <span class="shine-text">${escapeHtml(u.name)}</span>
                   ${isSelf ? ' <em class="self-tag">(You)</em>' : ''}
                   ${isTop3 ? '<span class="shine-sparkle">✨</span>' : ''}
                 </strong>
-                <small>${u.emailMasked}</small>
+                <small>
+                  ${u.equippedTitle ? `<span class="lb-custom-title-pill">✦ ${escapeHtml(u.equippedTitle)}</span> · ` : ''}
+                  ${u.emailMasked}
+                </small>
               </div>
             </div>
             <div class="lb-status-col">
@@ -3667,14 +4093,15 @@
     }
 
     secondary.innerHTML = `<header class="view-header"><span class="view-icon">${icon}</span><div><p class="eyebrow">DAILY GRIND TRACKER</p><h1>${title}</h1><p>${subtitle}</p></div><button class="view-back" type="button" data-page-action="dashboard">⌂ Dashboard</button></header>${content}`;
-    if (view === "vault" && window.startMysteryCountdown) window.startMysteryCountdown();
+    if ((view === "inventory" || view === "vault") && window.startMysteryCountdown) window.startMysteryCountdown();
     secondary.querySelectorAll("[data-page-task]").forEach((button) => button.addEventListener("click", () => toggleTask(Number(button.dataset.pageTask))));
     secondary.querySelectorAll("[data-page-action]").forEach((button) => button.addEventListener("click", () => {
       const action = button.dataset.pageAction;
       if (action === "dashboard") { navigate("dashboard"); return; }
       if (action === "support") { navigate("support"); return; }
       if (action === "quiz") { navigate("quiz"); return; }
-      if (action === "vault") { navigate("vault"); return; }
+      if (action === "vault" || action === "inventory") { navigate("inventory"); return; }
+      if (action === "shop") { navigate("shop"); return; }
       if (action === "leaderboard") { navigate("leaderboard"); return; }
       if (action === "admin") { navigate("admin"); return; }
       configureCapture(action);
@@ -4215,7 +4642,7 @@
         if (earnedTrophies > 0) {
           const confettiCanvas = secondary.querySelector("#quizConfettiCanvas");
           if (confettiCanvas) triggerQuizConfetti(confettiCanvas);
-          showToast(`🏆 +${earnedTrophies} ${earnedTrophies === 1 ? 'Trophy' : 'Trophies'} added to your Vault!`);
+          showToast(`🏆 +${earnedTrophies} ${earnedTrophies === 1 ? 'Trophy' : 'Trophies'} added to your Inventory!`);
         }
       }
 
@@ -4330,7 +4757,7 @@
         const viewVaultBtn = secondary.querySelector("#quizViewVaultBtn");
         if (viewVaultBtn) {
           viewVaultBtn.addEventListener("click", () => {
-            navigate("vault");
+            navigate("inventory");
           });
         }
       }
@@ -4511,7 +4938,8 @@
   }
 
   function navigate(view, updateHash = true) {
-    const nextView = validViews.includes(view) ? view : "dashboard";
+    const resolvedView = view === "vault" ? "inventory" : view;
+    const nextView = validViews.includes(resolvedView) ? resolvedView : "dashboard";
     if (currentView === "quiz" && nextView !== "quiz" && typeof DailyGrindQuiz !== "undefined") {
       DailyGrindQuiz.stopTimer();
     }
@@ -4582,11 +5010,16 @@
     if ($("#rewardCloseBtn")) $("#rewardCloseBtn").addEventListener("click", closeRewardModal);
     if ($("#claimRewardBtn")) $("#claimRewardBtn").addEventListener("click", closeRewardModal);
     if ($("#rewardModal")) $("#rewardModal").addEventListener("cancel", stopMotivationalCelebration);
-    if ($("#userTrophyBadge")) $("#userTrophyBadge").addEventListener("click", () => navigate("vault"));
+    if ($("#userTrophyBadge")) $("#userTrophyBadge").addEventListener("click", () => navigate("inventory"));
     if ($("#profileVaultLink")) $("#profileVaultLink").addEventListener("click", (e) => {
       e.preventDefault();
       if ($("#profileMenu")) $("#profileMenu").hidden = true;
-      navigate("vault");
+      navigate("inventory");
+    });
+    if ($("#profileShopLink")) $("#profileShopLink").addEventListener("click", (e) => {
+      e.preventDefault();
+      if ($("#profileMenu")) $("#profileMenu").hidden = true;
+      navigate("shop");
     });
 
     if ($("#signOutButton")) $("#signOutButton").addEventListener("click", async () => { await auth.signOut(); window.location.assign("login.html"); });
@@ -4665,6 +5098,7 @@
     initSendTrophySystem();
     initMailboxSystem();
     initMysteryBoxSystem();
+    initShopAndInventorySystem();
   }
 
   function renderMailboxItemsHtml(transfers, filter = "all") {
@@ -5100,7 +5534,7 @@
         return;
       }
       if (amt > currentVault) {
-        showError(`Insufficient trophies! Your vault has ${currentVault} 🏆, but you tried to send ${amt} 🏆.`);
+        showError(`Insufficient trophies! Your inventory has ${currentVault} 🏆, but you tried to send ${amt} 🏆.`);
         return;
       }
 
@@ -5127,7 +5561,8 @@
           saveTrackerState(false);
           updateTrophyDisplay();
           refreshMailboxBadges();
-          if (currentView === "vault") renderSecondaryView("vault");
+          if (currentView === "inventory" || currentView === "vault") renderSecondaryView("inventory");
+          if (currentView === "shop") renderSecondaryView("shop");
           if (currentView === "mailbox") renderSecondaryView("mailbox");
           showToast(`🎁 Transferred ${amt} trophies to ${res.recipientName}!`);
           modal.close();
@@ -5194,7 +5629,7 @@
         const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
         const diff = midnight.getTime() - now.getTime();
         if (diff <= 0) {
-          if (currentView === "vault") renderSecondaryView("vault");
+          if (currentView === "inventory" || currentView === "vault") renderSecondaryView("inventory");
           return;
         }
         const h = String(Math.floor(diff / 3600000)).padStart(2, "0");
@@ -5248,6 +5683,9 @@
             trackerState.trophyTransfers = trackerState.trophyTransfers || [];
             trackerState.trophyTransfers.unshift(res.transaction);
           }
+          if (res.inventory) {
+            trackerState.inventory = res.inventory;
+          }
 
           saveTrackerState(false);
           updateTrophyDisplay();
@@ -5286,7 +5724,9 @@
 
             const descEl = $("#mysteryRewardDesc");
             if (descEl) {
-              if (res.streak >= 2) {
+              if (res.luckElixirUsed) {
+                descEl.textContent = `🍀 2x Luck Elixir activated! Your roll was supercharged into high-tier trophy odds!`;
+              } else if (res.streak >= 2) {
                 descEl.textContent = `Consistency pays off! Your ${res.streak}-day streak amplified your luck ratio for this reward.`;
               } else {
                 descEl.textContent = `Congratulations on your daily reward! Open every consecutive day to boost your high-roll odds.`;
@@ -5317,12 +5757,175 @@
       if (claimRewardBtn) {
         e.preventDefault();
         if (modal) modal.close();
-        if (currentView === "vault") renderSecondaryView("vault");
-        showToast("🎁 Mystery Box reward deposited into your vault!");
+        if (currentView === "inventory" || currentView === "vault") renderSecondaryView("inventory");
+        showToast("🎁 Mystery Box reward deposited into your inventory!");
       }
     });
 
     window.startMysteryCountdown = startMysteryCountdown;
+  }
+
+  function initShopAndInventorySystem() {
+    const customTitleModal = $("#customTitleModal");
+    const customTitleForm = $("#customTitleForgeForm");
+    const customTitleInput = $("#customTitleInput");
+    const customTitleErr = $("#customTitleError");
+    const confirmForgeBtn = $("#confirmForgeTitleBtn");
+
+    async function executePurchase(itemId, customText = "", btnEl = null) {
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.dataset.origHtml = btnEl.innerHTML;
+        btnEl.innerHTML = `<span>⏳ Buying...</span>`;
+      }
+      try {
+        const res = await auth.buyShopItem(itemId, customText);
+        if (res && res.success) {
+          trackerState.trophies = res.newTotalTrophies;
+          trackerState.inventory = res.inventory;
+          saveTrackerState(false);
+          updateTrophyDisplay();
+          applyProfile();
+          startConfetti();
+          showToast(`🛍️ Purchased "${res.purchasedItem?.name || 'Item'}"! Added to your Inventory.`);
+          if (currentView === "shop" || currentView === "inventory") {
+            renderSecondaryView(currentView);
+          }
+          return true;
+        }
+      } catch (err) {
+        showToast(err.message || "Purchase failed.");
+      } finally {
+        if (btnEl && document.body.contains(btnEl) && btnEl.dataset.origHtml) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = btnEl.dataset.origHtml;
+        }
+      }
+      return false;
+    }
+
+    if (customTitleForm) {
+      customTitleForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = (customTitleInput ? customTitleInput.value : "").trim();
+        if (customTitleErr) customTitleErr.style.display = "none";
+        if (text.length < 2 || text.length > 28) {
+          if (customTitleErr) {
+            customTitleErr.textContent = "Please enter 2 to 28 characters for your custom title.";
+            customTitleErr.style.display = "block";
+          }
+          return;
+        }
+        const ok = await executePurchase("title_forged", text, confirmForgeBtn);
+        if (ok && customTitleModal) {
+          customTitleForm.reset();
+          try { customTitleModal.close(); } catch { customTitleModal.removeAttribute("open"); }
+        }
+      });
+    }
+
+    document.addEventListener("click", async (e) => {
+      const shopCatBtn = e.target.closest("[data-shop-cat]");
+      if (shopCatBtn) {
+        e.preventDefault();
+        shopActiveCategory = shopCatBtn.dataset.shopCat || "all";
+        if (currentView === "shop") renderSecondaryView("shop");
+        return;
+      }
+
+      const invCatBtn = e.target.closest("[data-inv-cat]");
+      if (invCatBtn) {
+        e.preventDefault();
+        invActiveCategory = invCatBtn.dataset.invCat || "all";
+        if (currentView === "inventory") renderSecondaryView("inventory");
+        return;
+      }
+
+      const buyBtn = e.target.closest("[data-shop-buy]");
+      if (buyBtn) {
+        e.preventDefault();
+        const itemId = buyBtn.dataset.shopBuy;
+        const catalogItem = getShopCatalogList().find(c => c.id === itemId);
+        if (!catalogItem) return;
+        if (catalogItem.customizable) {
+          if (customTitleErr) customTitleErr.style.display = "none";
+          if (customTitleInput) customTitleInput.value = "";
+          if (customTitleModal) {
+            try { customTitleModal.showModal(); } catch { customTitleModal.setAttribute("open", "true"); }
+            if (customTitleInput) customTitleInput.focus();
+          }
+          return;
+        }
+        await executePurchase(itemId, "", buyBtn);
+        return;
+      }
+
+      const equipBtn = e.target.closest("[data-inv-equip]");
+      if (equipBtn) {
+        e.preventDefault();
+        const uid = equipBtn.dataset.invEquip;
+        equipBtn.disabled = true;
+        try {
+          const res = await auth.equipInventoryItem(uid);
+          if (res && res.success) {
+            trackerState.inventory = res.inventory;
+            saveTrackerState(false);
+            applyProfile();
+            updateTrophyDisplay();
+            showToast("⚡ Equipped! Visible in Inventory, Profile & Leaderboard.");
+            if (currentView === "inventory") renderSecondaryView("inventory");
+          }
+        } catch (err) {
+          showToast(err.message || "Failed to equip item.");
+        } finally {
+          if (document.body.contains(equipBtn)) equipBtn.disabled = false;
+        }
+        return;
+      }
+
+      const unequipBtn = e.target.closest("[data-inv-unequip]");
+      if (unequipBtn) {
+        e.preventDefault();
+        const cat = unequipBtn.dataset.invUnequip;
+        unequipBtn.disabled = true;
+        try {
+          const res = await auth.equipInventoryItem("", cat);
+          if (res && res.success) {
+            trackerState.inventory = res.inventory;
+            saveTrackerState(false);
+            applyProfile();
+            updateTrophyDisplay();
+            showToast("Item unequipped.");
+            if (currentView === "inventory") renderSecondaryView("inventory");
+          }
+        } catch (err) {
+          showToast(err.message || "Failed to unequip.");
+        } finally {
+          if (document.body.contains(unequipBtn)) unequipBtn.disabled = false;
+        }
+        return;
+      }
+
+      const useBtn = e.target.closest("[data-inv-use]");
+      if (useBtn) {
+        e.preventDefault();
+        const itemId = useBtn.dataset.invUse;
+        useBtn.disabled = true;
+        try {
+          const res = await auth.useInventoryItem(itemId);
+          if (res && res.success) {
+            trackerState.inventory = res.inventory;
+            saveTrackerState(false);
+            showToast(res.message || "Booster activated!");
+            if (currentView === "inventory") renderSecondaryView("inventory");
+          }
+        } catch (err) {
+          showToast(err.message || "Unable to use item.");
+        } finally {
+          if (document.body.contains(useBtn)) useBtn.disabled = false;
+        }
+      }
+    });
   }
 
   // Ensure sidebar is always visible and expanded by default
